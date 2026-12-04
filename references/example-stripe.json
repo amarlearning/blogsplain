@@ -1,0 +1,88 @@
+{
+  "schema_version": "1",
+  "visual_type": "comparison",
+  "post": {
+    "title": "Scaling your API with rate limiters",
+    "company": "Stripe",
+    "url": "https://stripe.com/blog/rate-limiters",
+    "published": "2017-03-30",
+    "author": "Paul Tarjan",
+    "highlight": "rate limiters"
+  },
+  "hook": "A production API needs more than one limiter because overload arrives in more than one shape.",
+  "tldr": [
+    "Request-rate and concurrency limits stop one user from swamping the API.",
+    "Fleet-usage and worker-utilization shedders protect the service itself when capacity runs short.",
+    "The deeper the defense, the rarer it fires: millions of rejections a month at the first layer, 100 at the last.",
+    "All four run on token buckets in Redis, fail open, and are dark-launched before they block real traffic."
+  ],
+  "visual": {
+    "title": "Four strategies, four pressure points",
+    "summary": "The first two limit a single user; the last two keep capacity for critical work during an incident.",
+    "items": [
+      {
+        "label": "Request-rate limiter",
+        "description": "Caps each user at a measured number of requests per second, while allowing carefully sized bursts.",
+        "best_for": "A runaway script or sustained request spike",
+        "source": {
+          "section": "Request rate limiter",
+          "evidence": "Restricts each user to N requests per second"
+        },
+        "example": "Bursts above the cap are allowed for real spikes, such as a flash sale.",
+        "metric": {
+          "value": "millions",
+          "label": "requests rejected in a month"
+        }
+      },
+      {
+        "label": "Concurrent-requests limiter",
+        "description": "Caps the number of requests a user has in progress so retries cannot amplify expensive work.",
+        "best_for": "CPU-intensive endpoints and resource contention",
+        "source": {
+          "section": "Concurrent requests limiter",
+          "evidence": "Only 20 API requests in progress at once"
+        },
+        "example": "Only 20 API requests may be in progress at the same time.",
+        "metric": {
+          "value": "12,000",
+          "label": "requests limited in a month"
+        }
+      },
+      {
+        "label": "Fleet-usage load shedder",
+        "description": "Reserves a portion of the fleet for critical traffic and rejects lower-priority work beyond its allocation.",
+        "best_for": "Protecting critical methods during fleet pressure",
+        "source": {
+          "section": "Fleet usage load shedder",
+          "evidence": "Reserve a fraction for critical requests"
+        },
+        "example": "With 20% reserved, non-critical traffic over its 80% allocation gets a 503."
+      },
+      {
+        "label": "Worker-utilization load shedder",
+        "description": "Sheds lower-priority traffic as workers back up, then recovers gradually to avoid rapid on-off behavior.",
+        "best_for": "Major incidents and worker backlog",
+        "source": {
+          "section": "Worker utilization load shedder",
+          "evidence": "Final line of defense"
+        },
+        "example": "Traffic falls into four tiers; test-mode traffic is shed first, critical methods last.",
+        "metric": {
+          "value": "100",
+          "label": "requests rejected in a month"
+        }
+      }
+    ]
+  },
+  "takeaways": [
+    "Choose a limiter by the capacity it protects, not because rate limiting is generally a good idea.",
+    "Pair per-user limits with service-wide shedders: neither covers every failure mode.",
+    "Make shedding and recovery gradual so the protection does not start flapping on its own.",
+    "Fail open, add kill switches, and dark-launch each limiter to see what it would block before it blocks it."
+  ],
+  "unknowns": [
+    "The post gives illustrative settings, but not the current production thresholds.",
+    "The exact priority policy for classifying critical traffic is not specified."
+  ],
+  "problem": "Adding servers absorbs ordinary growth, but it does nothing about one user's runaway script, a flood of low-priority calls crowding out critical ones, or an internal failure that leaves the API short of capacity. Each of those overloads the system in a different way, so Stripe layered several limiters, each aimed at one of them."
+}

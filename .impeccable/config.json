@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-03T20:16:41.327Z",
+        "reason": "user-supplied Notion style guide names Inter as the substitute for NotionInter; required by the design rules the user pasted"
+      }
+    ]
+  }
+}

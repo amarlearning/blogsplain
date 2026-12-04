@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "visual_type": "bitfield",
+  "post": {
+    "title": "Sharding & IDs at Instagram",
+    "company": "Instagram",
+    "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c",
+    "published": "2012-04-17",
+    "author": "Mike Krieger",
+    "highlight": "IDs"
+  },
+  "hook": "Instagram needed IDs that could be generated on many shards, still sort by time, and fit in 64 bits.",
+  "tldr": [
+    "The high-order timestamp field makes IDs naturally time-sortable.",
+    "A logical-shard field says where the ID originated without tying it to one physical server.",
+    "A per-shard sequence field distinguishes IDs made in the same millisecond."
+  ],
+  "visual": {
+    "title": "One 64-bit ID carries time, placement, and sequence",
+    "summary": "The most-significant field preserves time order; the later fields distinguish origin and burst.",
+    "total_bits": 64,
+    "segments": [
+      {
+        "label": "Timestamp",
+        "bits": 41,
+        "description": "Milliseconds since a custom epoch; its high-order position keeps identifiers time-sortable.",
+        "source": {
+          "section": "ID structure",
+          "evidence": "41 bits for time in milliseconds"
+        }
+      },
+      {
+        "label": "Logical shard",
+        "bits": 13,
+        "description": "Identifies the logical shard responsible for the data, separating placement from a particular machine.",
+        "source": {
+          "section": "ID structure",
+          "evidence": "13 bits represent the logical shard ID"
+        }
+      },
+      {
+        "label": "Sequence",
+        "bits": 10,
+        "description": "A per-shard auto-incrementing counter, modulo 1024, separates IDs made in the same instant.",
+        "source": {
+          "section": "ID structure",
+          "evidence": "10 bits auto-incrementing sequence, modulus 1024"
+        }
+      }
+    ]
+  },
+  "takeaways": [
+    "Pack a sortable time field first when chronological ordering is a core access pattern.",
+    "Use a logical placement field when physical topology may change independently of the data model.",
+    "A small local sequence field handles short bursts without coordination across every writer."
+  ],
+  "unknowns": [
+    "The original canonical post did not load in this test environment; verify the historical bit allocation before publishing a production explainer.",
+    "The post does not specify every operational detail of shard reassignment."
+  ]
+}
