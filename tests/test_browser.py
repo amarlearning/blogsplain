@@ -192,5 +192,41 @@ class ArchitectureTests(unittest.TestCase):
                                       "ids": [f"s{i}-arrow", f"s{i}-arrow-hot"], "focus": 1, "dim": 3, "dashed": 1, "callouts": 1})
 
 
+# Sequence: one row per message; frames step forward and back; labels never overlap or leave the frame.
+SEQ = """<script>window.__probe = () => {
+  const fig = document.querySelector('.fig[data-type="sequence"]'), card = fig.closest(".fig-card"), svg = fig.querySelector("svg");
+  const click = (act, times) => { for (let i = 0; i < times; i++) card.querySelector(`[data-act="${act}"]`).click(); };
+  const shown = () => [...fig.querySelectorAll(".msg")].filter((g) => g.style.opacity === "1").length;
+  const box = (el) => el.getBoundingClientRect();
+  const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+  const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  const start = shown();
+  click("next", 3); const fwd = [fig.dataset.frame, shown()];
+  click("back", 2); const back = [fig.dataset.frame, shown()];
+  const labels = [...fig.querySelectorAll(".msg text")].map(box), heads = [...fig.querySelectorAll(".actor rect")].map(box);
+  const frame = box(svg);
+  return { start, fwd, back,
+           kinds: ["call", "return", "async", "note"].map((k) => fig.querySelectorAll(`.msg.${k}`).length),
+           inferred: fig.querySelectorAll(".msg.inferred").length,
+           ids: [...svg.querySelectorAll("[id]")].map((e) => e.id),
+           overlaps: labels.flatMap((a, i) => [...labels.slice(i + 1), ...heads].filter((b) => hit(a, b))).length,
+           outside: [...labels, ...heads].filter((a) => !inside(a, frame)).length,
+           headTextOut: [...fig.querySelectorAll(".actor")].filter((g) => !inside(box(g.querySelector("text")), box(g.querySelector("rect")))).length };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class SequenceTests(unittest.TestCase):
+    def test_frames_kinds_and_label_layout(self):
+        i = next(n for n, s in enumerate(json.loads(FIXTURE.read_text(encoding="utf-8"))["steps"]) if s["figure"]["type"] == "sequence")
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=SEQ)["extra"]
+                ids = r.pop("ids")
+                self.assertTrue(ids and all(x.startswith(f"s{i}-") for x in ids), ids)
+                self.assertEqual(r, {"start": 1, "fwd": ["3", 4], "back": ["1", 2], "kinds": [3, 3, 1, 1], "inferred": 2,
+                                     "overlaps": 0, "outside": 0, "headTextOut": 0})
+
+
 if __name__ == "__main__":
     unittest.main()

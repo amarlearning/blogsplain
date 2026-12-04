@@ -98,13 +98,16 @@
       "takeaway": "The API asks the cache first and only goes to the store on a miss.",
       "explain": "On a miss the API reads the store and fills the cache. The next reader of that channel gets the page straight from memory.",
       "figure": {"type": "sequence",
-        "actors": [{"id": "api", "label": "Message API"}, {"id": "cache", "label": "Read cache"}, {"id": "db", "label": "Message store"}],
+        "actors": [{"id": "client", "label": "Client"}, {"id": "api", "label": "Message API"}, {"id": "cache", "label": "Read cache"}, {"id": "db", "label": "Message store"}],
         "messages": [
-          {"from": "api", "to": "cache", "label": "get last page", "kind": "call"},
+          {"from": "client", "to": "api", "label": "load channel history", "kind": "call"},
+          {"from": "api", "to": "cache", "label": "get the last page for this channel", "kind": "call"},
           {"from": "cache", "to": "api", "label": "miss", "kind": "return"},
-          {"from": "api", "to": "db", "label": "query partition", "kind": "call"},
+          {"from": "api", "to": "db", "label": "query the newest partition", "kind": "call"},
           {"from": "db", "to": "api", "label": "50 messages", "kind": "return"},
-          {"from": "api", "to": "cache", "label": "store page", "kind": "async"}
+          {"from": "api", "to": "cache", "label": "store page", "kind": "async", "confidence": "inferred"},
+          {"from": "cache", "to": "cache", "label": "page kept until a new message lands", "kind": "note", "confidence": "inferred"},
+          {"from": "api", "to": "client", "label": "page of 50 messages", "kind": "return"}
         ],
         "source": {"section": "The cache", "evidence": "on a miss the API fills the cache"}},
       "metrics": [{"label": "cache hit rate", "value": "94%", "source": {"section": "Results", "evidence": "94% of reads hit the cache"}}],
