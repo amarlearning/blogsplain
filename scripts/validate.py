@@ -298,5 +298,92 @@ def check_states(where: str, fig: dict, post: dict) -> list[Issue]:
 FIGURE_CHECKS.update(architecture=check_architecture, sequence=check_sequence, flow=check_flow, states=check_states)
 
 
+UNSAFE_SVG = re.compile(r"<script|\son\w+\s*=|href\s*=\s*[\"']?\s*(javascript:|https?:)|<foreignObject", re.I)
+
+
+def is_num(x: object) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x >= 0
+
+
+def check_layout(where: str, fig: dict, post: dict) -> list[Issue]:
+    fields, bad = objs(where, "field", fig.get("fields"))
+    total = fig.get("total")
+    sizes = [f.get("size") for f in fields]
+    out = list(chain(
+        bad, count(where, "fields", fig.get("fields"), 1, 8),
+        *(err(f"{where}: field '{f.get('label')}' needs a label and description") for f in fields
+          if not (str(f.get("label") or "").strip() and str(f.get("description") or "").strip())),
+        *(err(f"{where}: size must be a positive integer") for n in sizes
+          if n is not None and not (isinstance(n, int) and not isinstance(n, bool) and n > 0)),
+        check_source(where, fig, required=False),
+    ))
+    if total is None:
+        return out
+    if not isinstance(total, int) or isinstance(total, bool) or total <= 0:
+        return out + err(f"{where}: total must be a positive integer")
+    if any(n is None for n in sizes):
+        return out + err(f"{where}: every field needs a size when total is set")
+    if all(isinstance(n, int) for n in sizes) and sum(sizes) != total:
+        out += err(f"{where}: field sizes sum to {sum(sizes)}, not total {total}")
+    return out
+
+
+def check_bars(where: str, fig: dict, post: dict) -> list[Issue]:
+    items, bad = objs(where, "item", fig.get("items"))
+    out = bad + count(where, "items", fig.get("items"), 1, 6)
+    units = {i.get("unit") for i in items}
+    if len(units) > 1:
+        out += err(f"{where}: all items must share one unit, got {sorted(map(str, units))}")
+    for i, it in enumerate(items):
+        w = f"{where} item {i + 1}"
+        out += list(chain(
+            *(err(f"{w}: {k} is required") for k in ("label", "before", "after", "unit") if not str(it.get(k) or "").strip()),
+            *(err(f"{w}: {k} must be a number >= 0 or [lo, hi] with lo <= hi") for k in ("before_n", "after_n")
+              if not (is_num(it.get(k)) or (isinstance(it.get(k), list) and len(it[k]) == 2 and all(map(is_num, it[k])) and it[k][0] <= it[k][1]))),
+            check_source(w, it, required=True),
+        ))
+    return out
+
+
+def check_table(where: str, fig: dict, post: dict) -> list[Issue]:
+    cols = fig.get("columns")
+    rows, bad = objs(where, "row", fig.get("rows"))
+    n = len(cols) if isinstance(cols, list) else 0
+    out = bad + count(where, "columns", cols, 2, 5) + count(where, "rows", fig.get("rows"), 1, 8)
+    for i, r in enumerate(rows):
+        w = f"{where} row {i + 1}"
+        cells = r.get("cells")
+        out += list(chain(
+            err(f"{w}: has {len(cells) if isinstance(cells, list) else 0} cells, expected {n}") if not isinstance(cells, list) or len(cells) != n else [],
+            check_source(w, r, required=True),
+        ))
+    return out
+
+
+def check_timeline(where: str, fig: dict, post: dict) -> list[Issue]:
+    events, bad = objs(where, "event", fig.get("events"))
+    out = bad + count(where, "events", fig.get("events"), 2, 8)
+    for i, e in enumerate(events):
+        w = f"{where} event {i + 1}"
+        out += list(chain(
+            *(err(f"{w}: {k} is required") for k in ("when", "label") if not str(e.get(k) or "").strip()),
+            check_source(w, e, required=True),
+        ))
+    return out
+
+
+def check_custom(where: str, fig: dict, post: dict) -> list[Issue]:
+    svg = fig.get("svg")
+    return list(chain(
+        warn(f"{where}: custom figure used"),
+        err(f"{where}: svg must be a non-empty string") if not isinstance(svg, str) or not svg.strip()
+        else err(f"{where}: svg contains unsafe active content") if UNSAFE_SVG.search(svg) else [],
+        check_source(where, fig, required=False),
+    ))
+
+
+FIGURE_CHECKS.update(layout=check_layout, bars=check_bars, table=check_table, timeline=check_timeline, custom=check_custom)
+
+
 def validate(post: dict) -> list[Issue]:
     return check_post(post) + (check_system(post) if "system" in post else [])

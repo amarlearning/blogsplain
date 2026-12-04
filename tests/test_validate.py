@@ -35,7 +35,6 @@ def issues(post, level=None):
 class ValidateTests(unittest.TestCase):
     def setUp(self):
         self._saved = dict(v.FIGURE_CHECKS)
-        v.FIGURE_CHECKS["table"] = lambda where, fig, post: []
 
     def tearDown(self):
         v.FIGURE_CHECKS.clear()
@@ -152,6 +151,62 @@ class ValidateTests(unittest.TestCase):
         self.assertTrue(self.has(st(3, current="zz"), "current 'zz'", "error"))
         p = st(3); p["steps"][2]["figure"]["transitions"][0]["to"] = "zz"
         self.assertTrue(self.has(p, "'zz' is not in states", "error"))
+
+    def fig_errors(self, fig):
+        return issues(self.with_fig(fig, False), "error")
+
+    def test_layout_sizes_must_add_to_total(self):
+        f = lambda *sz, **kw: {"type": "layout", "fields": [dict({"label": "f", "description": "d"}, **({"size": n} if n else {})) for n in sz], **kw}
+        self.assertEqual(self.fig_errors(f(41, 13, 10, total=64)), [])
+        self.assertTrue(any("sum" in m for m in self.fig_errors(f(41, 13, 9, total=64))))
+        self.assertTrue(any("size" in m for m in self.fig_errors(f(41, None, total=64))))
+        self.assertEqual(self.fig_errors(f(None, None)), [])
+
+    def test_bars_requires_numbers(self):
+        item = {"label": "L", "before": "1 ms", "after": "2 ms", "before_n": 1, "after_n": 2, "unit": "ms", "source": SRC}
+        b = lambda **kw: {"type": "bars", "items": [dict(item, **kw)]}
+        self.assertEqual(self.fig_errors(b()), [])
+        it = dict(item); del it["after_n"]
+        self.assertTrue(any("after_n" in m for m in self.fig_errors({"type": "bars", "items": [it]})))
+        self.assertTrue(any("before_n" in m for m in self.fig_errors(b(before_n="fast"))))
+        self.assertTrue(any("before_n" in m for m in self.fig_errors(b(before_n=True))))
+
+    def test_bars_accepts_range_and_zero(self):
+        item = {"label": "L", "before": "40-125 ms", "after": "0 ms", "before_n": [40, 125], "after_n": 0, "unit": "ms", "source": SRC}
+        self.assertEqual(self.fig_errors({"type": "bars", "items": [item]}), [])
+        self.assertTrue(any("before_n" in m for m in self.fig_errors({"type": "bars", "items": [dict(item, before_n=[125, 40])]})))
+
+    def test_bars_rejects_mixed_units(self):
+        item = {"label": "L", "before": "1", "after": "2", "before_n": 1, "after_n": 2, "unit": "ms", "source": SRC}
+        errs = self.fig_errors({"type": "bars", "items": [item, dict(item, unit="s")]})
+        self.assertTrue(any("one unit" in m for m in errs))
+
+    def test_scoreboard_is_checked_as_bars(self):
+        p = lesson_post(); p["scoreboard"] = {"type": "bars", "items": []}
+        self.assertTrue(self.has(p, "items needs 1–6", "error"))
+
+    def test_table_row_width_matches_columns(self):
+        row = lambda n: {"cells": ["x"] * n, "source": SRC}
+        t = lambda n: {"type": "table", "columns": ["A", "B", "C"], "rows": [row(n)]}
+        self.assertEqual(self.fig_errors(t(3)), [])
+        self.assertTrue(any("cells" in m for m in self.fig_errors(t(2))))
+
+    def test_timeline_limits(self):
+        ev = {"when": "2024", "label": "L", "source": SRC}
+        t = lambda n, e=ev: {"type": "timeline", "events": [e] * n}
+        self.assertEqual(self.fig_errors(t(2)), [])
+        self.assertTrue(any("events needs 2–8" in m for m in self.fig_errors(t(1))))
+        self.assertTrue(any("events needs 2–8" in m for m in self.fig_errors(t(9))))
+        self.assertTrue(any("when" in m for m in self.fig_errors(t(2, {"label": "L", "source": SRC}))))
+
+    def test_custom_svg_rejects_active_content(self):
+        c = lambda svg: self.with_fig({"type": "custom", "svg": svg}, False)
+        for bad in ('<svg><SCRIPT>x</SCRIPT></svg>', '<svg><rect onload="x"/></svg>', '<svg><a href="javascript:x"/></svg>',
+                    '<svg><image xlink:href="https://x"/></svg>', '<svg><foreignObject/></svg>'):
+            self.assertTrue(any("unsafe" in m for m in issues(c(bad), "error")), bad)
+        ok = c("<svg><rect/></svg>")
+        self.assertEqual(issues(ok, "error"), [])
+        self.assertTrue(self.has(ok, "custom figure used", "warn"))
 
 
 if __name__ == "__main__":
