@@ -364,5 +364,129 @@ class StatesTests(unittest.TestCase):
         self.assertEqual(r["fixture"]["start"], {"frame": "2", "on": ["on"]})
 
 
+# Bars: one shared scale; a range is a capped span, zero is a 2px stub; frame 0 hides the after bars;
+# the exact strings sit inside the frame and never overlap each other, the item labels or the bars.
+BARS = "<script>" + GEOM + """
+window.__probe = () => {
+  const T = (label, before, after, before_n, after_n) => ({ label, before, after, before_n, after_n, unit: "ms", source: { section: "Results", evidence: "e" } });
+  const edge = { type: "bars", items: [
+    T("p999 read latency during compaction storms", "between 40 and 125 ms", "about 25 ms", [40, 125], 25),
+    T("Extra write latency", "0 ms", "0.4 ms", 0, 0.4),
+    T("p99 read latency", "120 ms", "18 ms", 120, 18),
+    T("Timeouts", "none", "none", 0, 0),
+  ] };
+  const geom = (svg) => {
+    const vals = [...svg.querySelectorAll(".val")], labels = [...svg.querySelectorAll(".item-label")], bars = [...svg.querySelectorAll(".bar > rect")];
+    return { outside: [...vals, ...labels].filter((e) => !inside(box(e), box(svg))).length, overlaps: overlaps([...vals, ...labels, ...bars]) };
+  };
+  const m = mount("bars", edge, 97), s = m.svg;
+  const afterHidden = [...s.querySelectorAll(".bar.after")].every((g) => box(g).width < 1)
+    && [...s.querySelectorAll(".val.after")].every((t) => getComputedStyle(t).opacity === "0");
+  m.r.show(m.root, 1, false);
+  const span = s.querySelector(".bar.range > rect");
+  const fixture = [...document.querySelectorAll('.fig-card .fig[data-type="bars"] svg')].map(geom);
+  return {
+    frames: m.r.frames, afterHidden,
+    ranges: s.querySelectorAll(".bar.range").length, caps: s.querySelectorAll(".bar.range .cap").length,
+    spanFromLo: +span.getAttribute("x") > +s.querySelector(".axis").getAttribute("x1") + 1 && +span.getAttribute("width") > 2,
+    stubs: [...s.querySelectorAll(".bar.zero > rect")].map((r) => [+r.getAttribute("width"), box(r).width > 1]),
+    texts: [...s.querySelectorAll(".val")].map((t) => t.textContent),
+    unit: [...s.querySelectorAll("text")].filter((t) => /\\bms\\b/.test(t.textContent) && !t.classList.contains("val")).length,
+    ...geom(s), fixture,
+  };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class BarsTests(unittest.TestCase):
+    def test_range_zero_and_labels(self):
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=BARS)["extra"]
+                self.assertEqual(r.pop("fixture"), [{"outside": 0, "overlaps": 0}] * 2)
+                self.assertEqual(r, {"frames": 2, "afterHidden": True, "ranges": 1, "caps": 2, "spanFromLo": True,
+                                     "stubs": [[2, True], [2, True], [2, True]],
+                                     "texts": ["between 40 and 125 ms", "about 25 ms", "0 ms", "0.4 ms", "120 ms", "18 ms", "none", "none"],
+                                     "unit": 1, "outside": 0, "overlaps": 0})
+
+
+# Layout: per-bit cells only for bits up to 128; positions high to low; each frame reveals one more field
+# and stepping back hides the later ones again; the description sits with its field.
+LAYOUT = "<script>" + GEOM + """
+window.__probe = () => {
+  const F = (label, size, unit) => ({ label, ...(size ? { size } : {}), ...(unit ? { unit } : {}), description: `about ${label}` });
+  const off = (root) => [...root.querySelectorAll(".lay-field")].map((li) => li.classList.contains("off"));
+  const bits = mount("layout", { type: "layout", total: 64, fields: [F("timestamp", 41, "bits"), F("shard id", 13, "bits"), F("sequence", 10, "bits")] }, 98);
+  bits.r.show(bits.root, 2, false); const all = off(bits.root);
+  bits.r.show(bits.root, 0, true); const back = off(bits.root);
+  const cellsOff = bits.root.querySelectorAll(".lay-cells i.off").length;
+  const bands = (root) => [...root.querySelectorAll(".lay-band")].map((b) => Math.round(box(b).width));
+  const bytes = mount("layout", { type: "layout", fields: [F("key", 16, "bytes"), F("value", 48, "bytes")] }, 99);
+  const wide = mount("layout", { type: "layout", total: 256, fields: [F("a", 128, "bits"), F("b", 128, "bits")] }, 100);
+  const fig = document.querySelector('.fig[data-type="layout"]'), card = fig.closest(".fig-card");
+  card.querySelector('[data-act="next"]').click(); const fwd = off(fig);
+  card.querySelector('[data-act="back"]').click(); const fback = off(fig);
+  const eq = bands(fig);
+  return {
+    frames: bits.r.frames, all, back, cells: bits.root.querySelectorAll(".lay-cells i").length, cellsOff,
+    ranges: [...bits.root.querySelectorAll(".lay-field .range")].map((e) => e.textContent),
+    descWithField: [...bits.root.querySelectorAll(".lay-field")].every((li) => li.textContent.includes(`about ${li.dataset.label}`)),
+    bytesCells: bytes.root.querySelectorAll(".lay-cells i").length, bytesRanges: [...bytes.root.querySelectorAll(".lay-field .range")].map((e) => e.textContent),
+    wideCells: wide.root.querySelectorAll(".lay-cells i").length,
+    fixture: { fwd, fback, equal: Math.abs(eq[0] - eq[1]) <= 1 },
+  };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class LayoutTests(unittest.TestCase):
+    def test_cells_positions_and_back_stepping(self):
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=LAYOUT)["extra"]
+                self.assertEqual(r, {"frames": 3, "all": [False, False, False], "back": [False, True, True], "cells": 64, "cellsOff": 23,
+                                     "ranges": ["41 bits, positions 63 to 23", "13 bits, positions 22 to 10", "10 bits, positions 9 to 0"],
+                                     "descWithField": True, "bytesCells": 0, "bytesRanges": ["16 bytes", "48 bytes"], "wideCells": 0,
+                                     "fixture": {"fwd": [False, False], "fback": [False, True], "equal": True}})
+
+
+# Table, timeline, custom: escaped text, a source per row, stacked cards on phones; timeline labels never
+# collide; the custom SVG gets role=img, an aria-label and prefixed ids.
+OTHERS = "<script>" + GEOM + """
+window.__probe = () => {
+  const narrow = matchMedia("(max-width: 900px)").matches;
+  const t = mount("table", { type: "table", columns: ["Option", "<b>Why</b>"], rows: [{ cells: ["<i>x</i>", "y"], source: { section: "S", evidence: "e" } }] }, 101);
+  const table = document.querySelector('.fig[data-type="table"]');
+  const ev = (i) => ({ when: `March ${i + 1}, 2024`, label: `Step ${i + 1} of the long rollout plan`, source: { section: "S", evidence: "e" } });
+  const tl = mount("timeline", { type: "timeline", events: Array.from({ length: 8 }, (_, i) => ev(i)) }, 102);
+  const texts = [...tl.root.querySelectorAll(".tl-when, .tl-label")];
+  const custom = document.querySelector('.fig[data-type="custom"] svg');
+  const c2 = mount("custom", { type: "custom", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" aria-label="mine"><rect id="r" width="5" height="5"/></svg>' }, -1);
+  return {
+    escaped: t.root.textContent.includes("<b>Why</b>") && t.root.textContent.includes("<i>x</i>") && !t.root.querySelector("b, i"),
+    rowSources: table.querySelectorAll(".tbl-row .src a").length, headShown: getComputedStyle(table.querySelector(".tbl-head")).display !== "none",
+    keysShown: getComputedStyle(table.querySelector(".tbl-row .k")).display !== "none",
+    tlTexts: texts.length, tlOverlaps: overlaps(texts), tlOutside: texts.filter((e) => !inside(box(e), box(tl.root))).length,
+    tlWhen: tl.root.querySelector(".tl-when").textContent,
+    custom: [custom.getAttribute("role"), custom.getAttribute("aria-label") === POST.steps.find((s) => s.figure.type === "custom").takeaway, Math.round(box(custom).width) > 100],
+    custom2: [c2.svg.getAttribute("aria-label"), c2.svg.querySelector("rect").id],
+    narrow,
+  };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class TableTimelineCustomTests(unittest.TestCase):
+    def test_escaping_sources_and_narrow_layout(self):
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=OTHERS)["extra"]
+                narrow = r.pop("narrow")
+                self.assertEqual(narrow, width == 500)
+                self.assertEqual(r, {"escaped": True, "rowSources": 3, "headShown": not narrow, "keysShown": narrow,
+                                     "tlTexts": 16, "tlOverlaps": 0, "tlOutside": 0, "tlWhen": "March 1, 2024",
+                                     "custom": ["img", True, True], "custom2": ["mine", "sb-r"]})
+
+
 if __name__ == "__main__":
     unittest.main()

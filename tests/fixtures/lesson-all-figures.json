@@ -144,7 +144,11 @@
       "explain": "The busy channel's last page now comes from memory, so the hot node only sees misses.",
       "figure": {"type": "bars", "items": [
         {"label": "p99 read latency", "before": "120 ms", "after": "18 ms", "before_n": 120, "after_n": 18, "unit": "ms",
-         "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}}
+         "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}},
+        {"label": "p999 read latency", "before": "40 to 125 ms", "after": "about 25 ms", "before_n": [40, 125], "after_n": 25, "unit": "ms",
+         "source": {"section": "Results", "evidence": "tail reads swung between 40 and 125 ms, now about 25 ms"}},
+        {"label": "Added write latency", "before": "0 ms", "after": "under 1 ms", "before_n": 0, "after_n": [0, 1], "unit": "ms",
+         "source": {"section": "Results", "evidence": "writes pay under a millisecond for the cache update"}}
       ]},
       "metrics": [{"label": "p99 read latency", "value": "18 ms", "previous": "120 ms", "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}}],
       "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}
