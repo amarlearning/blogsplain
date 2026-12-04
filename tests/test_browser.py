@@ -179,6 +179,10 @@ ARCH = """<script>window.__probe = () => {
            paused: svg.animationsPaused(), dots: fig.querySelectorAll(".dot").length,
            ids: [...svg.querySelectorAll("[id]")].map((e) => e.id),
            focus: fig.querySelectorAll(".node.focus").length, dim: fig.querySelectorAll(".node.dim").length,
+           dimInferredOk: (() => { const ns = [...fig.querySelectorAll(".node")], op = (n) => +getComputedStyle(n).opacity;
+             const a = ns[0], b = ns[1], was = [a.getAttribute("class"), b.getAttribute("class")];
+             a.style.transition = b.style.transition = "none"; a.setAttribute("class", "node dim"); b.setAttribute("class", "node dim inferred");
+             const ok = op(b) <= op(a); a.setAttribute("class", was[0]); b.setAttribute("class", was[1]); return ok; })(),
            dashed: fig.querySelectorAll(".edge.inferred").length, callouts: fig.querySelectorAll(".callout").length };
 };</script>"""
 
@@ -189,7 +193,7 @@ class ArchitectureTests(unittest.TestCase):
         r = load(FIXTURE, probe=ARCH)
         i = next(n for n, s in enumerate(json.loads(FIXTURE.read_text(encoding="utf-8"))["steps"]) if s["figure"]["type"] == "architecture")
         self.assertEqual(r["extra"], {"opened": True, "closed": True, "focusBack": True, "paused": True, "dots": 6,
-                                      "ids": [f"s{i}-arrow", f"s{i}-arrow-hot"], "focus": 1, "dim": 3, "dashed": 1, "callouts": 1})
+                                      "ids": [f"s{i}-arrow", f"s{i}-arrow-hot"], "focus": 1, "dim": 3, "dimInferredOk": True, "dashed": 1, "callouts": 1})
 
 
 # Sequence: one row per message; frames step forward and back; labels never overlap or leave the frame.

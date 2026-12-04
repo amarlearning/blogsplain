@@ -21,7 +21,7 @@
   ${S} .node:focus { outline: none; }
   ${S} .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
   ${S} .node.inferred rect.box { stroke-dasharray: 2 4; stroke-linecap: round; stroke: var(--ink-40); }
-  ${S} .node.inferred { opacity: .7; }
+  ${S} .node.inferred:not(.dim) { opacity: .7; }
   ${S} .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
   ${S} .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
   ${S} .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
