@@ -202,9 +202,18 @@ class ValidateTests(unittest.TestCase):
     def test_custom_svg_rejects_active_content(self):
         c = lambda svg: self.with_fig({"type": "custom", "svg": svg}, False)
         for bad in ('<svg><SCRIPT>x</SCRIPT></svg>', '<svg><rect onload="x"/></svg>', '<svg><a href="javascript:x"/></svg>',
-                    '<svg><image xlink:href="https://x"/></svg>', '<svg><foreignObject/></svg>'):
-            self.assertTrue(any("unsafe" in m for m in issues(c(bad), "error")), bad)
-        ok = c("<svg><rect/></svg>")
+                    '<svg><image xlink:href="https://x"/></svg>', '<svg><foreignObject/></svg>',
+                    '<svg/onload=alert(1)>', '<svg><rect x="1"onload=alert(1)/></svg>',
+                    '<svg><a href="jav&#x61;script:x"/></svg>', '<svg><rect fill="jav&#97;script:x"/></svg>',
+                    '<svg><set attributeName="href" to="javascript:x"/></svg>', '<svg><iframe src="data:text/html,x"/></svg>',
+                    '<svg><a href="//evil.com/x"/></svg>', '<svg><style>@import "x";</style></svg>',
+                    '<svg><rect fill="url(#a)"/></svg>', '<svg><rect fill="&#117;rl(x)"/></svg>',
+                    '<svg><rect style="width:expression(x)"/></svg>', '<rect/>', '<svg><rect>', '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'):
+            self.assertTrue(issues(c(bad), "error"), bad)
+        ok = c('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" role="img" aria-label="x"><title>t</title>'
+               '<g transform="translate(1,2)" class="a"><rect x="1" y="1" width="9" height="9" rx="2" fill="#fff" stroke="#000" stroke-width="2"/>'
+               '<circle cx="5" cy="5" r="3" opacity=".5"/><path d="M0 0L5 5" stroke-dasharray="2 2"/>'
+               '<text x="1" y="2" font-size="9" text-anchor="middle">Hi <tspan font-weight="700">there</tspan></text></g></svg>')
         self.assertEqual(issues(ok, "error"), [])
         self.assertTrue(self.has(ok, "custom figure used", "warn"))
 

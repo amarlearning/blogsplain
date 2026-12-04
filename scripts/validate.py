@@ -2,7 +2,9 @@
 """Validate a blog-visual v2 lesson post. Figure-type checks register in FIGURE_CHECKS."""
 from __future__ import annotations
 
+import html
 import re
+import xml.etree.ElementTree as ET
 from itertools import chain
 from typing import Callable
 
@@ -372,12 +374,42 @@ def check_timeline(where: str, fig: dict, post: dict) -> list[Issue]:
     return out
 
 
+SVG_TAGS = {"svg", "g", "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text", "tspan", "title", "desc"}
+SVG_ATTRS = {"x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "width", "height", "d", "points", "transform",
+             "viewBox", "fill", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "opacity",
+             "fill-opacity", "stroke-opacity", "font-size", "font-weight", "font-family", "text-anchor", "dominant-baseline",
+             "class", "id", "role", "aria-label", "xmlns", "preserveAspectRatio"}
+BAD_VALUE = re.compile(r"url\(|javascript:|data:|@import|expression\(", re.I)
+
+
+def check_svg(where: str, svg: str) -> list[Issue]:
+    """Allowlist gate: UNSAFE_SVG is only a prefilter; the parsed tree must use allowed elements/attributes."""
+    if UNSAFE_SVG.search(svg) or re.search(r"<!(DOCTYPE|ENTITY)", svg, re.I):
+        return err(f"{where}: svg contains unsafe active content")
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as e:
+        return err(f"{where}: svg is not well-formed XML ({e})")
+    out: list[Issue] = []
+    for el in root.iter():
+        tag = el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else str(el.tag)
+        if tag not in SVG_TAGS or (el is root and tag != "svg"):
+            out += err(f"{where}: svg element <{tag}> is not allowed (root must be svg)")
+        for k, val in el.attrib.items():
+            name = k.rsplit("}", 1)[-1]
+            if name not in SVG_ATTRS:
+                out += err(f"{where}: svg attribute '{name}' is not allowed")
+            if BAD_VALUE.search(html.unescape(val)):
+                out += err(f"{where}: svg attribute '{name}' has an unsafe value")
+    return out
+
+
 def check_custom(where: str, fig: dict, post: dict) -> list[Issue]:
     svg = fig.get("svg")
     return list(chain(
         warn(f"{where}: custom figure used"),
         err(f"{where}: svg must be a non-empty string") if not isinstance(svg, str) or not svg.strip()
-        else err(f"{where}: svg contains unsafe active content") if UNSAFE_SVG.search(svg) else [],
+        else check_svg(where, svg),
         check_source(where, fig, required=False),
     ))
 
