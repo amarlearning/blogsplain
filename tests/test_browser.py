@@ -167,5 +167,30 @@ class ControllerIsolationTests(unittest.TestCase):
         self.assertEqual(arch["frame"], 2, arch)
 
 
+# Architecture: nodes open a detail card on Enter, Escape closes it; ids carry the step index; dots start paused.
+ARCH = """<script>window.__probe = () => {
+  const fig = document.querySelector('.fig[data-type="architecture"]'), svg = fig.querySelector("svg");
+  const node = fig.querySelector('.node[data-id="db"]'), detail = fig.querySelector(".detail");
+  const key = (el, k) => el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+  node.focus(); key(node, "Enter");
+  const opened = !detail.hidden && detail.textContent.includes("Message store");
+  key(detail.querySelector("button"), "Escape");
+  return { opened, closed: detail.hidden, focusBack: document.activeElement === node,
+           paused: svg.animationsPaused(), dots: fig.querySelectorAll(".dot").length,
+           ids: [...svg.querySelectorAll("[id]")].map((e) => e.id),
+           focus: fig.querySelectorAll(".node.focus").length, dim: fig.querySelectorAll(".node.dim").length,
+           dashed: fig.querySelectorAll(".edge.inferred").length, callouts: fig.querySelectorAll(".callout").length };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class ArchitectureTests(unittest.TestCase):
+    def test_detail_card_ids_and_paused_loop(self):
+        r = load(FIXTURE, probe=ARCH)
+        i = next(n for n, s in enumerate(json.loads(FIXTURE.read_text(encoding="utf-8"))["steps"]) if s["figure"]["type"] == "architecture")
+        self.assertEqual(r["extra"], {"opened": True, "closed": True, "focusBack": True, "paused": True, "dots": 6,
+                                      "ids": [f"s{i}-arrow", f"s{i}-arrow-hot"], "focus": 1, "dim": 3, "dashed": 1, "callouts": 1})
+
+
 if __name__ == "__main__":
     unittest.main()

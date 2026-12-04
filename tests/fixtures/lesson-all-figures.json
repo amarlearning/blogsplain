@@ -49,8 +49,9 @@
         "edges": [
           {"from": "clients", "to": "api", "label": "read channel", "animate": true, "source": {"section": "Architecture", "evidence": "clients call the message API"}},
           {"from": "api", "to": "db", "label": "query", "animate": true, "source": {"section": "Architecture", "evidence": "the API queries the store"}},
-          {"from": "api", "to": "cache", "confidence": "inferred", "source": {"section": "The cache", "evidence": "the cache sits beside the API"}}
-        ]},
+          {"from": "api", "to": "cache", "label": "check first", "confidence": "inferred", "source": {"section": "The cache", "evidence": "the cache sits beside the API"}}
+        ],
+        "callouts": [{"on": "db", "kind": "problem", "text": "Every miss lands here"}]},
       "source": {"section": "Architecture", "evidence": "clients call the message API"}
     },
     {
