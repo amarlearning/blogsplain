@@ -1,0 +1,155 @@
+{
+  "schema_version": "2",
+  "post": {
+    "title": "How a cache kept our message reads fast",
+    "company": "Fixture",
+    "url": "https://example.com/blog/message-store-cache",
+    "published": "2026-01-15",
+    "author": "A. Writer",
+    "highlight": "fast"
+  },
+  "question": "Why did reading a busy channel slow everyone down, and what fixed it?",
+  "hook": "One popular channel sent every read to the same database node. A small cache in front absorbed the repeats.",
+  "scoreboard": {
+    "type": "bars",
+    "items": [
+      {"label": "p99 read latency", "before": "120 ms", "after": "18 ms", "before_n": 120, "after_n": 18, "unit": "ms",
+       "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}},
+      {"label": "p50 read latency", "before": "9 ms", "after": "2 ms", "before_n": 9, "after_n": 2, "unit": "ms",
+       "source": {"section": "Results", "evidence": "median reads dropped to 2 ms"}}
+    ]
+  },
+  "terms": [
+    {"term": "Partition", "plain": "The slice of data one database node owns.", "example": "All of channel 42's messages from this week.",
+     "source": {"section": "Storage", "evidence": "messages are partitioned by channel and week"}},
+    {"term": "Cache hit", "plain": "A read answered from memory without asking the database.", "example": "The second person to open the same channel.",
+     "source": {"section": "The cache", "evidence": "a hit never reaches the database"}},
+    {"term": "p99", "plain": "The time within which 99 of every 100 requests finish.", "example": "p99 of 120 ms: one read in a hundred is slower.",
+     "source": {"section": "Results", "evidence": "we track p99 read latency"}}
+  ],
+  "system": {
+    "layers": ["Clients", "Services", "Storage"],
+    "components": [
+      {"id": "clients", "label": "Chat clients", "kind": "client", "layer": 0, "detail": "Phones and browsers reading channels.",
+       "source": {"section": "Architecture", "evidence": "clients call the message API"}},
+      {"id": "api", "label": "Message API", "kind": "service", "layer": 1, "detail": "Answers every read and write.",
+       "source": {"section": "Architecture", "evidence": "the message API serves reads"}},
+      {"id": "cache", "label": "Read cache", "sublabel": "in memory", "kind": "cache", "layer": 2, "detail": "Holds recent messages per channel.",
+       "source": {"section": "The cache", "evidence": "an in-memory cache of recent messages"}},
+      {"id": "db", "label": "Message store", "kind": "database", "layer": 2, "detail": "Keeps every message, partitioned by channel and week.",
+       "source": {"section": "Storage", "evidence": "the message store keeps every message"}}
+    ]
+  },
+  "steps": [
+    {
+      "id": "setup", "kind": "context", "link": null,
+      "takeaway": "Every read goes from the client through the API to the message store.",
+      "explain": "Clients never talk to the database directly. The API looks up the channel, asks the store for recent messages and returns them.",
+      "figure": {"type": "architecture", "show": ["clients", "api", "cache", "db"], "focus": ["api"],
+        "edges": [
+          {"from": "clients", "to": "api", "label": "read channel", "animate": true, "source": {"section": "Architecture", "evidence": "clients call the message API"}},
+          {"from": "api", "to": "db", "label": "query", "animate": true, "source": {"section": "Architecture", "evidence": "the API queries the store"}},
+          {"from": "api", "to": "cache", "confidence": "inferred", "source": {"section": "The cache", "evidence": "the cache sits beside the API"}}
+        ]},
+      "source": {"section": "Architecture", "evidence": "clients call the message API"}
+    },
+    {
+      "id": "key", "kind": "mechanism", "link": "so",
+      "takeaway": "A channel's messages for one week live together under one key.",
+      "explain": "The store groups messages by channel and by week. Reading a channel's latest page touches exactly one partition.",
+      "figure": {"type": "layout", "fields": [
+        {"label": "channel_id", "description": "Which channel the message belongs to."},
+        {"label": "week", "description": "The week the message was sent."}
+      ], "source": {"section": "Storage", "evidence": "messages are partitioned by channel and week"}},
+      "source": {"section": "Storage", "evidence": "messages are partitioned by channel and week"}
+    },
+    {
+      "id": "hot", "kind": "problem", "link": "but",
+      "takeaway": "When one channel gets busy, every read lands on the same node.",
+      "explain": "A big announcement sends thousands of readers to one channel. Their reads all need the same partition, so one node does the work of many.",
+      "figure": {"type": "flow", "pattern": "hot", "hot": "n1",
+        "sources": [{"id": "r1", "label": "Reader"}, {"id": "r2", "label": "Reader"}, {"id": "r3", "label": "Reader"}],
+        "targets": [{"id": "n1", "label": "Node 1"}, {"id": "n2", "label": "Node 2"}, {"id": "n3", "label": "Node 3"}]},
+      "source": {"section": "The problem", "evidence": "one busy channel overloaded a single node"}
+    },
+    {
+      "id": "recent", "kind": "problem", "link": "so",
+      "takeaway": "Most of those reads ask for the same few newest messages.",
+      "explain": "Readers open the channel at its end. Nearly every read asks for the last page, which is the same for everyone.",
+      "figure": {"type": "custom", "caption_note": "Sketch of where reads land in a channel's history.",
+        "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 80\"><rect x=\"10\" y=\"30\" width=\"280\" height=\"20\" rx=\"4\" fill=\"#f6f5f4\"/><rect x=\"290\" y=\"30\" width=\"100\" height=\"20\" rx=\"4\" fill=\"#0075de\"/><text x=\"10\" y=\"70\" font-size=\"12\" fill=\"#757575\">older messages</text><text x=\"390\" y=\"70\" font-size=\"12\" fill=\"#0075de\" text-anchor=\"end\">newest page</text></svg>"},
+      "source": {"section": "The problem", "evidence": "almost all reads fetch the latest page"}
+    },
+    {
+      "id": "options", "kind": "change", "link": "so",
+      "takeaway": "A cache beat bigger nodes and read replicas for this load.",
+      "explain": "Bigger nodes only raise the ceiling. Replicas still copy the hot partition. A cache serves the shared last page from memory.",
+      "figure": {"type": "table", "columns": ["Option", "What it does", "Why not"],
+        "rows": [
+          {"cells": ["Bigger nodes", "More CPU per partition", "The hot node still saturates"], "source": {"section": "Options", "evidence": "bigger machines only delayed the problem"}},
+          {"cells": ["Read replicas", "Copies of each partition", "Every copy is still hot"], "source": {"section": "Options", "evidence": "replicas spread load but cost three times the storage"}},
+          {"cells": ["Read cache", "Keeps the last page in memory", "Chosen"], "source": {"section": "Options", "evidence": "we chose a cache in front of the store"}}
+        ]},
+      "source": {"section": "Options", "evidence": "we chose a cache in front of the store"}
+    },
+    {
+      "id": "read-path", "kind": "mechanism", "link": "so",
+      "takeaway": "The API asks the cache first and only goes to the store on a miss.",
+      "explain": "On a miss the API reads the store and fills the cache. The next reader of that channel gets the page straight from memory.",
+      "figure": {"type": "sequence",
+        "actors": [{"id": "api", "label": "Message API"}, {"id": "cache", "label": "Read cache"}, {"id": "db", "label": "Message store"}],
+        "messages": [
+          {"from": "api", "to": "cache", "label": "get last page", "kind": "call"},
+          {"from": "cache", "to": "api", "label": "miss", "kind": "return"},
+          {"from": "api", "to": "db", "label": "query partition", "kind": "call"},
+          {"from": "db", "to": "api", "label": "50 messages", "kind": "return"},
+          {"from": "api", "to": "cache", "label": "store page", "kind": "async"}
+        ],
+        "source": {"section": "The cache", "evidence": "on a miss the API fills the cache"}},
+      "metrics": [{"label": "cache hit rate", "value": "94%", "source": {"section": "Results", "evidence": "94% of reads hit the cache"}}],
+      "source": {"section": "The cache", "evidence": "on a miss the API fills the cache"}
+    },
+    {
+      "id": "rollout", "kind": "change", "link": "but",
+      "takeaway": "The cache was switched on in stages so a bad page could not reach users.",
+      "explain": "First the cache was filled but never read. Then reads were compared against the store. Only then did the cache answer users.",
+      "figure": {"type": "states", "current": "on",
+        "states": [{"id": "fill", "label": "Fill only"}, {"id": "shadow", "label": "Shadow reads"}, {"id": "on", "label": "Serving"}],
+        "transitions": [
+          {"from": "fill", "to": "shadow", "label": "pages warm"},
+          {"from": "shadow", "to": "on", "label": "no mismatches"}
+        ],
+        "source": {"section": "Rollout", "evidence": "we rolled out in three stages"}},
+      "source": {"section": "Rollout", "evidence": "we rolled out in three stages"}
+    },
+    {
+      "id": "dates", "kind": "change", "link": "so",
+      "takeaway": "The whole rollout took three weeks.",
+      "explain": "Each stage ran for about a week before the next one started.",
+      "figure": {"type": "timeline", "events": [
+        {"when": "March 2", "label": "Fill only", "source": {"section": "Rollout", "evidence": "filling began March 2"}},
+        {"when": "March 9", "label": "Shadow reads", "source": {"section": "Rollout", "evidence": "shadow reads from March 9"}},
+        {"when": "March 23", "label": "Serving all reads", "source": {"section": "Rollout", "evidence": "fully on by March 23"}}
+      ]},
+      "source": {"section": "Rollout", "evidence": "fully on by March 23"}
+    },
+    {
+      "id": "result", "kind": "result", "link": "so",
+      "takeaway": "Slow reads became rare: p99 fell from 120 ms to 18 ms.",
+      "explain": "The busy channel's last page now comes from memory, so the hot node only sees misses.",
+      "figure": {"type": "bars", "items": [
+        {"label": "p99 read latency", "before": "120 ms", "after": "18 ms", "before_n": 120, "after_n": 18, "unit": "ms",
+         "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}}
+      ]},
+      "metrics": [{"label": "p99 read latency", "value": "18 ms", "previous": "120 ms", "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}}],
+      "source": {"section": "Results", "evidence": "p99 reads fell from 120 ms to 18 ms"}
+    }
+  ],
+  "takeaways": [
+    "When reads pile onto one key, cache the shared answer instead of scaling the node.",
+    "Turn a cache on in stages and compare it against the source before trusting it."
+  ],
+  "unknowns": [
+    "How the cache is invalidated when a message is edited or deleted."
+  ]
+}
