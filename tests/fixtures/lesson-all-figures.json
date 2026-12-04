@@ -118,10 +118,11 @@
       "takeaway": "The cache was switched on in stages so a bad page could not reach users.",
       "explain": "First the cache was filled but never read. Then reads were compared against the store. Only then did the cache answer users.",
       "figure": {"type": "states", "current": "on",
-        "states": [{"id": "fill", "label": "Fill only"}, {"id": "shadow", "label": "Shadow reads"}, {"id": "on", "label": "Serving"}],
+        "states": [{"id": "fill", "label": "Fill only"}, {"id": "shadow", "label": "Shadow reads", "note": "Reads go to both; answers are compared."}, {"id": "on", "label": "Serving"}],
         "transitions": [
           {"from": "fill", "to": "shadow", "label": "pages warm"},
-          {"from": "shadow", "to": "on", "label": "no mismatches"}
+          {"from": "shadow", "to": "on", "label": "no mismatches"},
+          {"from": "shadow", "to": "fill", "label": "mismatch found", "confidence": "inferred"}
         ],
         "source": {"section": "Rollout", "evidence": "we rolled out in three stages"}},
       "source": {"section": "Rollout", "evidence": "we rolled out in three stages"}

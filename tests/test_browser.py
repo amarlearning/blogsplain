@@ -228,5 +228,133 @@ class SequenceTests(unittest.TestCase):
                                      "overlaps": 0, "outside": 0, "headTextOut": 0})
 
 
+# Shared geometry for the figure probes below.
+GEOM = """const box = (el) => el.getBoundingClientRect();
+const hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+const overlaps = (els) => { const r = els.map(box); return r.flatMap((a, i) => r.slice(i + 1).filter((b) => hit(a, b))).length; };
+const mount = (type, fig, index) => {
+  const root = document.createElement("div"); root.className = "fig"; root.dataset.type = type;
+  root.style.width = document.querySelector(".fig").clientWidth + "px";
+  document.body.appendChild(root);
+  const r = FIGURES[type](fig, { post: POST, step: null, index, esc, srcHtml: (s) => srcHtml(s, POST), accent });
+  root.innerHTML = r.html; r.show(root, 0, false);
+  return { r, root, svg: root.querySelector("svg") };
+};"""
+
+# Flow: every pattern builds through the real renderer; dots sit along the paths while paused;
+# start/stop drive the same animations (never doubled); labels stay in their boxes.
+FLOW = "<script>" + GEOM + """
+window.__probe = () => {
+  const fixture = document.querySelector('.fig[data-type="flow"]'), card = fixture.closest(".fig-card");
+  const n = (k, label) => Array.from({ length: k }, (_, i) => ({ id: `n${i}`, label: `${label} ${i + 1}` }));
+  const figs = {
+    spread: { sources: n(8, "Client"), targets: n(8, "Shard") },
+    hot: { sources: n(3, "Reader"), targets: n(3, "Node") },
+    fan_in: { sources: n(4, "Duplicate request"), targets: n(1, "Database"), via: { id: "v", label: "Request coalescer" } },
+    fan_out: { sources: n(1, "Publisher"), targets: n(5, "Subscriber"), via: { id: "v", label: "Fan-out worker" } },
+    queue: { sources: n(3, "Producer"), targets: n(2, "Consumer"), via: { id: "v", label: "Kafka topic with a long name" } },
+  };
+  const out = { fixture: { tagsInFig: fixture.querySelectorAll(".tag").length, footTag: (card.querySelector(".fig-foot .tag") || {}).textContent || "",
+                           hot: [...fixture.querySelectorAll(".box.hot")].map((b) => b.closest("[data-id]").dataset.id),
+                           anims: [...new Set(fixture.querySelector("svg").getAnimations({ subtree: true }).map((a) => a.playState))] } };
+  Object.entries(figs).forEach(([pattern, f], k) => {
+    const { r, root, svg } = mount("flow", { type: "flow", pattern, ...f }, 90 + k);
+    const anims = () => svg.getAnimations({ subtree: true });
+    const state = (s) => anims().length > 0 && anims().every((a) => a.playState === s);
+    const dots = [...svg.querySelectorAll(".dot")];
+    const shown = dots.filter((d) => +getComputedStyle(d).opacity > 0.5);
+    const paused0 = state("paused"), count = anims().length;
+    r.start(root); r.start(root);
+    const running = state("running"), countAfter = anims().length;
+    r.stop(root); const stopped = state("paused");
+    r.start(root); const resumed = state("running"); r.stop(root);
+    const srcs = [...svg.querySelectorAll('.node.source rect.box')].map(box), tgts = [...svg.querySelectorAll('.node.target rect.box')].map(box);
+    out[pattern] = {
+      frames: r.frames, loop: r.loop, paused0, running, stopped, resumed, doubled: countAfter !== count,
+      dotsShown: shown.length > 0, dotsOut: shown.filter((d) => !inside(box(d), box(svg))).length,
+      ids: [...svg.querySelectorAll("[id]")].every((e) => e.id.startsWith(`s${90 + k}-`)),
+      textOut: [...svg.querySelectorAll(".node")].filter((g) => !inside(box(g.querySelector("text")), box(g.querySelector("rect.box")))).length,
+      boxOverlap: overlaps([...svg.querySelectorAll(".node rect.box")]),
+      order: matchMedia("(max-width: 900px)").matches ? Math.max(...srcs.map((b) => b.bottom)) < Math.min(...tgts.map((b) => b.top))
+                                                   : Math.max(...srcs.map((b) => b.right)) < Math.min(...tgts.map((b) => b.left)),
+      hot: [...svg.querySelectorAll(".box.hot")].map((b) => b.closest("[data-id]").dataset.id),
+    };
+  });
+  return out;
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class FlowTests(unittest.TestCase):
+    def test_patterns_loop_snapshot_and_layout(self):
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=FLOW)["extra"]
+                fixture = r.pop("fixture")
+                fixture.pop("anims")   # running or paused depends on scroll; see the next test
+                self.assertEqual(fixture, {"tagsInFig": 0, "footTag": "Illustration, not measured", "hot": ["n1"]})
+                for pattern, got in r.items():
+                    with self.subTest(pattern=pattern):
+                        self.assertEqual(got, {"frames": 1, "loop": True, "paused0": True, "running": True, "stopped": True, "resumed": True,
+                                               "doubled": False, "dotsShown": True, "dotsOut": 0, "ids": True, "textOut": 0, "boxOverlap": 0,
+                                               "order": True, "hot": ["n0"] if pattern == "hot" else []})
+
+    def test_loops_on_screen_and_holds_still_under_reduced_motion(self):
+        # a 6000px window puts every figure on screen, so the controller starts the loop unless motion is reduced
+        on = load(FIXTURE, "--window-size=1280,6000", probe=FLOW, wait_ms=1500)["extra"]["fixture"]
+        still = load(FIXTURE, "--force-prefers-reduced-motion", "--window-size=1280,6000", probe=FLOW, wait_ms=1500)["extra"]["fixture"]
+        self.assertEqual((on["anims"], still["anims"]), (["running"], ["paused"]))
+
+
+# States: frames walk the states up to `current`; back-transitions arc; inferred draws dotted; labels never collide.
+STATES = "<script>" + GEOM + """
+window.__probe = () => {
+  const fig = document.querySelector('.fig[data-type="states"]'), card = fig.closest(".fig-card"), svg = fig.querySelector("svg");
+  const on = (root) => [...root.querySelectorAll(".state.on")].map((g) => g.dataset.id);
+  const note = (root) => (root.querySelector(".state-note") || {}).textContent || "";
+  const click = (act) => card.querySelector(`[data-act="${act}"]`).click();
+  const layout = (root) => {
+    const s = root.querySelector("svg"), labels = [...s.querySelectorAll(".lbl-bg")], boxes = [...s.querySelectorAll(".state rect.box")];
+    return { overlaps: overlaps([...labels, ...boxes]), outside: [...labels, ...boxes].filter((e) => !inside(box(e), box(s))).length,
+             textOut: [...s.querySelectorAll(".state")].filter((g) => !inside(box(g.querySelector("text")), box(g.querySelector("rect.box")))).length,
+             maxLines: Math.max(...[...s.querySelectorAll(".state text")].map((t) => t.querySelectorAll("tspan").length)) };
+  };
+  const start = { frame: fig.dataset.frame, on: on(fig) };
+  click("back"); click("back"); click("next");
+  const stepped = { frame: fig.dataset.frame, on: on(fig), note: note(fig) };
+  const fixture = { start, stepped, ...layout(fig), back: svg.querySelectorAll(".trans.back").length, inferred: svg.querySelectorAll(".trans.inferred").length,
+                    dotted: !["", "none"].includes(getComputedStyle(svg.querySelector(".trans.inferred path")).strokeDasharray),
+                    ids: [...svg.querySelectorAll("[id]")].every((e) => e.id.startsWith(`s${fig.closest(".fig-card").dataset.i}-`)) };
+  const six = ["Dual writes to both clusters", "Backfill old messages", "Shadow reads compared", "Reads from the new cluster", "Old cluster read-only", "Decommissioned"]
+    .map((label, i) => ({ id: `s${i}`, label }));
+  const T = (from, to, label, confidence) => ({ from, to, label, ...(confidence ? { confidence } : {}) });
+  const big = { type: "states", states: six, current: "s3", transitions: [T("s0", "s1", "writes verified"), T("s1", "s2", "backfill complete for every channel"),
+    T("s2", "s3", "no mismatches"), T("s3", "s4", "a week clean"), T("s4", "s5", "after 30 days"), T("s3", "s2", "error rate up", "inferred"),
+    T("s2", "s0", "data loss found", "inferred"), T("s1", "s3", "skip shadow")] };
+  const m = mount("states", big, 95);
+  const noCurrent = mount("states", { ...big, current: undefined }, 96);
+  return { fixture, big: { frames: m.r.frames, last: (m.r.show(m.root, m.r.frames - 1, false), on(m.root)), ...layout(m.root) }, noCurrent: noCurrent.r.frames };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class StatesTests(unittest.TestCase):
+    def test_frames_current_arcs_and_label_layout(self):
+        for width in (1280, 500):
+            with self.subTest(width=width):
+                r = load(FIXTURE, f"--window-size={width},900", probe=STATES)["extra"]
+                self.assertEqual(r["fixture"], {"start": {"frame": "0", "on": ["fill"]},
+                                                "stepped": {"frame": "1", "on": ["shadow"], "note": "Reads go to both; answers are compared."},
+                                                "overlaps": 0, "outside": 0, "textOut": 0, "maxLines": 1, "back": 1, "inferred": 1,
+                                                "dotted": True, "ids": True})
+                self.assertEqual(r["big"], {"frames": 4, "last": ["s3"], "overlaps": 0, "outside": 0, "textOut": 0, "maxLines": 2})
+                self.assertEqual(r["noCurrent"], 6)
+
+    def test_reduced_motion_lands_on_current(self):
+        r = load(FIXTURE, "--force-prefers-reduced-motion", probe=STATES)["extra"]
+        self.assertEqual(r["fixture"]["start"], {"frame": "2", "on": ["on"]})
+
+
 if __name__ == "__main__":
     unittest.main()
