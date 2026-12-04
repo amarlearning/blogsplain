@@ -25,6 +25,9 @@ def lesson_post():
     }
 
 
+SRC = {"section": "S", "evidence": "e"}
+
+
 def issues(post, level=None):
     return [m for lv, m in v.validate(post) if level in (None, lv)]
 
@@ -89,6 +92,66 @@ class ValidateTests(unittest.TestCase):
     def test_scoreboard_must_be_bars(self):
         p = lesson_post(); p["scoreboard"] = {"type": "table"}
         self.assertTrue(self.has(p, "scoreboard", "error"))
+
+    def with_fig(self, fig, system=True):
+        p = lesson_post(); p["steps"][2]["figure"] = fig
+        if system:
+            p["system"] = {"layers": ["edge", "core"], "components": [
+                {"id": "api", "label": "API", "kind": "service", "layer": 1, "source": SRC},
+                {"id": "db", "label": "DB", "kind": "database", "layer": 1, "source": SRC}]}
+        return p
+
+    def test_architecture_requires_system_ids(self):
+        p = self.with_fig({"type": "architecture", "show": ["api", "ghost"]})
+        self.assertTrue(self.has(p, "'ghost' is not in system.components", "error"))
+        p = self.with_fig({"type": "architecture", "show": ["api"]}, system=False)
+        self.assertTrue(self.has(p, "architecture figures need post.system", "error"))
+
+    def test_architecture_edges_must_be_shown(self):
+        p = self.with_fig({"type": "architecture", "show": ["api", "db"],
+                           "edges": [{"from": "api", "to": "db", "source": SRC}]})
+        self.assertEqual(issues(p, "error"), [])
+        p["steps"][2]["figure"]["show"] = ["api"]
+        self.assertTrue(self.has(p, "'db' is not in show", "error"))
+
+    def test_unshown_component_is_error_and_null_items_do_not_crash(self):
+        p = self.with_fig({"type": "architecture", "show": ["api"]})
+        self.assertTrue(self.has(p, "'db' is never shown", "error"))
+        p = self.with_fig({"type": "architecture", "show": ["api"], "edges": [None]})
+        p["steps"].append(None); p["terms"].append(None)
+        self.assertTrue(self.has(p, "must be an object", "error"))
+
+    def test_sequence_actor_and_message_limits(self):
+        def seq(n_actors, msgs):
+            return self.with_fig({"type": "sequence", "source": SRC,
+                                  "actors": [{"id": f"a{i}", "label": "A"} for i in range(n_actors)], "messages": msgs}, system=False)
+        m = {"from": "a0", "to": "a1", "label": "hi", "kind": "call"}
+        self.assertEqual(issues(seq(2, [m, m]), "error"), [])
+        self.assertTrue(self.has(seq(1, [m, m]), "actors needs 2–5", "error"))
+        self.assertTrue(self.has(seq(6, [m, m]), "actors needs 2–5", "error"))
+        self.assertTrue(self.has(seq(2, [m] * 13), "messages needs 2–12", "error"))
+        self.assertTrue(self.has(seq(2, [m, dict(m, to="zz")]), "'zz' is not a declared actor", "error"))
+        self.assertTrue(self.has(seq(2, [m, dict(m, kind="shout")]), "kind 'shout'", "error"))
+        self.assertEqual(issues(seq(2, [m, dict(m, to="a0", kind="note")]), "error"), [])
+
+    def test_flow_pattern_enum_and_sources(self):
+        n = [{"id": "x", "label": "X"}]
+        f = {"type": "flow", "pattern": "spread", "sources": n, "targets": n}
+        self.assertEqual(issues(self.with_fig(f, system=False), "error"), [])
+        self.assertTrue(self.has(self.with_fig(dict(f, pattern="zigzag"), False), "pattern 'zigzag'", "error"))
+        self.assertTrue(self.has(self.with_fig(dict(f, sources=[]), False), "sources needs 1–8", "error"))
+        self.assertTrue(self.has(self.with_fig(dict(f, pattern="hot", hot="nope"), False), "hot 'nope'", "error"))
+
+    def test_states_limits_and_current(self):
+        def st(n, **kw):
+            return self.with_fig({"type": "states", "source": SRC,
+                                  "states": [{"id": f"s{i}", "label": "S"} for i in range(n)],
+                                  "transitions": [{"from": "s0", "to": "s1", "label": "go"}], **kw}, False)
+        self.assertEqual(issues(st(2), "error"), [])
+        self.assertTrue(self.has(st(7), "states needs 2–6", "error"))
+        self.assertTrue(self.has(st(3, current="zz"), "current 'zz'", "error"))
+        p = st(3); p["steps"][2]["figure"]["transitions"][0]["to"] = "zz"
+        self.assertTrue(self.has(p, "'zz' is not in states", "error"))
 
 
 if __name__ == "__main__":

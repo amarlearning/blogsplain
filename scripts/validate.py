@@ -64,6 +64,8 @@ def check_figure(where: str, fig: object, post: dict) -> list[Issue]:
 
 def check_term(i: int, t: dict) -> list[Issue]:
     where = f"term {i + 1}"
+    if not isinstance(t, dict):
+        return err(f"{where}: must be an object")
     return list(chain(
         *(err(f"{where}: {k} is required") for k in ("term", "plain") if not t.get(k)),
         check_source(where, t, required=True),
@@ -71,6 +73,8 @@ def check_term(i: int, t: dict) -> list[Issue]:
 
 
 def check_step(i: int, s: dict, post: dict) -> list[Issue]:
+    if not isinstance(s, dict):
+        return err(f"step {i + 1}: must be an object")
     where = f"step '{s.get('id', i + 1)}'"
     return list(chain(
         err(f"{where}: id must match {ID_RE.pattern}") if not ID_RE.match(str(s.get("id", ""))) else [],
@@ -89,9 +93,11 @@ def check_step(i: int, s: dict, post: dict) -> list[Issue]:
 
 def check_post(post: dict) -> list[Issue]:
     meta = post.get("post") or {}
-    terms = post.get("terms") or []
+    terms = post.get("terms") if isinstance(post.get("terms"), list) else []
     steps = post.get("steps") or []
-    ids = [s.get("id") for s in steps]
+    steps = steps if isinstance(steps, list) else []
+    steps_d = [s for s in steps if isinstance(s, dict)]
+    ids = [s.get("id") for s in steps_d]
     sb = post.get("scoreboard")
     return list(chain(
         err("schema_version 1 is no longer supported; see references/schema.md for v2") if str(post.get("schema_version")) == "1"
@@ -107,7 +113,7 @@ def check_post(post: dict) -> list[Issue]:
         err(f"need 5–14 steps, got {len(steps)}") if not 5 <= len(steps) <= 14 else [],
         *(err(f"duplicate step id '{i}'") for i in sorted({i for i in ids if ids.count(i) > 1}, key=str)),
         *(check_step(i, s, post) for i, s in enumerate(steps)),
-        *(warn(f"steps '{a.get('id')}' and '{b.get('id')}' use the same figure") for a, b in zip(steps, steps[1:])
+        *(warn(f"steps '{a.get('id')}' and '{b.get('id')}' use the same figure") for a, b in zip(steps_d, steps_d[1:])
           if a.get("figure") is not None and a.get("figure") == b.get("figure")),
         *(err(f"{k} must be a list of strings") for k in ("takeaways", "unknowns")
           if k in post and not (isinstance(post[k], list) and all(isinstance(x, str) for x in post[k]))),
@@ -116,5 +122,181 @@ def check_post(post: dict) -> list[Issue]:
     ))
 
 
+COMPONENT_KINDS = {"client", "lb", "service", "worker", "cache", "queue", "database", "storage", "external"}
+CALLOUT_KINDS = {"problem", "fix", "note"}
+CONFIDENCE = {"stated", "inferred"}
+MESSAGE_KINDS = {"call", "return", "async", "note"}
+FLOW_PATTERNS = {"spread", "hot", "fan_in", "fan_out", "queue"}
+
+
+def objs(where: str, name: str, items: object) -> tuple[list[dict], list[Issue]]:
+    """The dict items of a list field, plus an error per missing list or non-object item."""
+    if not isinstance(items, list):
+        return [], err(f"{where}: {name} must be a list")
+    return [x for x in items if isinstance(x, dict)], [
+        i for x in items if not isinstance(x, dict) for i in err(f"{where}: every {name} entry must be an object")]
+
+
+def check_confidence(where: str, item: dict) -> list[Issue]:
+    conf = item.get("confidence", "stated")
+    if conf not in CONFIDENCE:
+        return err(f"{where}: confidence '{conf}' not in {sorted(CONFIDENCE)}")
+    return check_source(where, item, required=True)  # inferred items still point at the passage that implies them
+
+
+def check_component(c: dict, n_layers: int) -> list[Issue]:
+    where = f"component '{c.get('id', '?')}'"
+    return list(chain(
+        err(f"{where}: bad id") if not ID_RE.match(str(c.get("id", ""))) else [],
+        err(f"{where}: label is required") if not c.get("label") else [],
+        too_long(where, "label", c.get("label"), 22),
+        too_long(where, "sublabel", c.get("sublabel"), 24),
+        err(f"{where}: kind '{c.get('kind')}' not in {sorted(COMPONENT_KINDS)}") if c.get("kind") not in COMPONENT_KINDS else [],
+        err(f"{where}: layer must be 0..{n_layers - 1}") if not (isinstance(c.get("layer"), int) and 0 <= c["layer"] < n_layers) else [],
+        check_confidence(where, c),
+    ))
+
+
+def check_system(post: dict) -> list[Issue]:
+    sysd = post["system"]
+    if not isinstance(sysd, dict):
+        return err("system must be an object")
+    layers = sysd.get("layers")
+    comps, bad = objs("system", "component", sysd.get("components"))
+    ids = [c.get("id") for c in comps]
+    shown = {i for _, f in all_figures(post) if isinstance(f, dict) and f.get("type") == "architecture"
+             for i in (f.get("show") if isinstance(f.get("show"), list) else [])}
+    return list(chain(
+        bad,
+        err("system.layers must be a non-empty list") if not isinstance(layers, list) or not layers else [],
+        *(check_component(c, len(layers) if isinstance(layers, list) else 0) for c in comps),
+        *(err(f"duplicate component id '{i}'") for i in sorted({i for i in ids if ids.count(i) > 1}, key=str)),
+        *(err(f"component '{i}' is never shown in any architecture figure") for i in ids if i not in shown),
+    ))
+
+
+def all_figures(post: dict):
+    for s in post.get("steps") if isinstance(post.get("steps"), list) else []:
+        if isinstance(s, dict) and "figure" in s:
+            yield s.get("id"), s["figure"]
+
+
+def check_architecture(where: str, fig: dict, post: dict) -> list[Issue]:
+    if not isinstance(post.get("system"), dict):
+        return err(f"{where}: architecture figures need post.system")
+    known = {c.get("id") for c in post["system"].get("components") or [] if isinstance(c, dict)}
+    show = fig.get("show") if isinstance(fig.get("show"), list) else []
+    shown = set(show)
+    focus = fig.get("focus") if isinstance(fig.get("focus"), list) else []
+    edges, bad_e = objs(where, "edge", fig.get("edges", []))
+    callouts, bad_c = objs(where, "callout", fig.get("callouts", []))
+    out: list[Issue] = list(chain(
+        err(f"{where}: show must be a non-empty list") if not show else [],
+        *(err(f"'{i}' is not in system.components") for i in show if i not in known),
+        *(err(f"{where}: focus '{i}' is not in show") for i in focus if i not in shown),
+        bad_e, bad_c,
+    ))
+    for e in edges:
+        w = f"{where} edge {e.get('from')}→{e.get('to')}"
+        out += list(chain(
+            *(err(f"{w}: '{e.get(k)}' is not in show") for k in ("from", "to") if e.get(k) not in shown),
+            err(f"{w}: animate must be true or false") if "animate" in e and not isinstance(e["animate"], bool) else [],
+            too_long(w, "label", e.get("label"), 20),
+            check_confidence(w, e),
+        ))
+    for c in callouts:
+        out += list(chain(
+            err(f"{where}: callout target '{c.get('on')}' is not in show") if c.get("on") not in shown else [],
+            err(f"{where}: callout kind '{c.get('kind')}' not in {sorted(CALLOUT_KINDS)}") if c.get("kind") not in CALLOUT_KINDS else [],
+            too_long(where, "callout text", c.get("text"), 32),
+        ))
+    return out + check_source(where, fig, required=False)
+
+
+def check_ids(where: str, name: str, items: list[dict]) -> list[Issue]:
+    ids = [x.get("id") for x in items]
+    return list(chain(
+        *(err(f"{where}: {name} id '{x.get('id')}' must match {ID_RE.pattern}") for x in items if not ID_RE.match(str(x.get("id", "")))),
+        *(err(f"{where}: {name} '{x.get('id')}' needs a label") for x in items if not str(x.get("label") or "").strip()),
+        *(err(f"{where}: duplicate {name} id '{i}'") for i in sorted({i for i in ids if ids.count(i) > 1}, key=str)),
+    ))
+
+
+def count(where: str, name: str, items: object, lo: int, hi: int) -> list[Issue]:
+    n = len(items) if isinstance(items, list) else 0
+    return err(f"{where}: {name} needs {lo}–{hi} entries, got {n}") if not lo <= n <= hi else []
+
+
+def check_timed(w: str, item: dict, fig: dict) -> list[Issue]:
+    """Message / transition: source required only when stated and the figure has no source of its own."""
+    conf = item.get("confidence", "stated")
+    if conf not in CONFIDENCE:
+        return err(f"{w}: confidence '{conf}' not in {sorted(CONFIDENCE)}")
+    return check_source(w, item, required=conf == "stated" and not fig.get("source"))
+
+
+def check_sequence(where: str, fig: dict, post: dict) -> list[Issue]:
+    actors, bad_a = objs(where, "actor", fig.get("actors"))
+    msgs, bad_m = objs(where, "message", fig.get("messages"))
+    aids = {a.get("id") for a in actors}
+    out = list(chain(
+        bad_a, bad_m,
+        count(where, "actors", fig.get("actors"), 2, 5), count(where, "messages", fig.get("messages"), 2, 12),
+        check_ids(where, "actor", actors),
+        check_source(where, fig, required=False),
+    ))
+    for i, m in enumerate(msgs):
+        w = f"{where} message {i + 1}"
+        out += list(chain(
+            *(err(f"{w}: '{m.get(k)}' is not a declared actor") for k in ("from", "to") if m.get(k) not in aids),
+            err(f"{w}: kind '{m.get('kind')}' not in {sorted(MESSAGE_KINDS)}") if m.get("kind") not in MESSAGE_KINDS else [],
+            err(f"{w}: from and to must differ unless kind is note") if m.get("from") == m.get("to") and m.get("kind") != "note" else [],
+            err(f"{w}: label is required") if not m.get("label") else too_long(w, "label", m["label"], 40),
+            check_timed(w, m, fig),
+        ))
+    return out
+
+
+def check_flow(where: str, fig: dict, post: dict) -> list[Issue]:
+    srcs, bad_s = objs(where, "source node", fig.get("sources"))
+    tgts, bad_t = objs(where, "target", fig.get("targets"))
+    via = fig.get("via")
+    pattern = fig.get("pattern")
+    return list(chain(
+        bad_s, bad_t,
+        err(f"{where}: pattern '{pattern}' not in {sorted(FLOW_PATTERNS)}") if pattern not in FLOW_PATTERNS else [],
+        count(where, "sources", fig.get("sources"), 1, 8), count(where, "targets", fig.get("targets"), 1, 8),
+        check_ids(where, "source", srcs), check_ids(where, "target", tgts),
+        err(f"{where}: via must be an object with id and label") if via is not None and not (isinstance(via, dict) and via.get("id") and via.get("label")) else [],
+        err(f"{where}: hot '{fig.get('hot')}' is not a target id") if pattern == "hot" and fig.get("hot") not in {t.get("id") for t in tgts} else [],
+        warn(f"{where}: hot is only used by pattern 'hot'") if "hot" in fig and pattern != "hot" else [],
+        check_source(where, fig, required=False),
+    ))
+
+
+def check_states(where: str, fig: dict, post: dict) -> list[Issue]:
+    states, bad_s = objs(where, "state", fig.get("states"))
+    trans, bad_t = objs(where, "transition", fig.get("transitions"))
+    sids = {s.get("id") for s in states}
+    out = list(chain(
+        bad_s, bad_t,
+        count(where, "states", fig.get("states"), 2, 6),
+        check_ids(where, "state", states),
+        err(f"{where}: current '{fig.get('current')}' is not in states") if fig.get("current") is not None and fig["current"] not in sids else [],
+        check_source(where, fig, required=False),
+    ))
+    for i, t in enumerate(trans):
+        w = f"{where} transition {i + 1}"
+        out += list(chain(
+            *(err(f"{w}: '{t.get(k)}' is not in states") for k in ("from", "to") if t.get(k) not in sids),
+            err(f"{w}: label is required") if not t.get("label") else too_long(w, "label", t["label"], 30),
+            check_timed(w, t, fig),
+        ))
+    return out
+
+
+FIGURE_CHECKS.update(architecture=check_architecture, sequence=check_sequence, flow=check_flow, states=check_states)
+
+
 def validate(post: dict) -> list[Issue]:
-    return check_post(post)
+    return check_post(post) + (check_system(post) if "system" in post else [])
