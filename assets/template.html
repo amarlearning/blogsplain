@@ -285,9 +285,12 @@ const mountFigure = (card, fig, ctx) => {
   let r = null, n = 1, frame = 0, timer = 0, played = false, visible = false, looping = false;
 
   const halt = () => { clearInterval(timer); timer = 0; };
-  const stopLoop = () => { if (looping && r && r.stop) r.stop(root); looping = false; };
+  const stopLoop = () => { const was = looping; looping = false; if (was && r && r.stop) r.stop(root); };
+  // detach the renderer before touching it again, so a throwing stop() can't escape this figure
   const fail = (e) => {
-    halt(); stopLoop(); r = null;
+    const old = r, was = looping;
+    halt(); r = null; looping = false;
+    try { if (was && old.stop) old.stop(root); } catch (_) { /* already failing */ }
     root.classList.remove("ready");
     root.dataset.frame = 0; root.dataset.frames = 1;
     root.innerHTML = `<p class="fig-error" role="alert">${esc(e && e.message ? e.message : e)}</p>`;
@@ -302,8 +305,11 @@ const mountFigure = (card, fig, ctx) => {
     r.show(root, frame, animate && !REDUCED);
     root.dataset.frame = frame;
     count.textContent = `${frame + 1} / ${n}`;
-    btn("back").disabled = frame === 0;
-    btn("next").disabled = frame === n - 1;
+    const back = btn("back"), next = btn("next");
+    // a disabled button drops focus to <body>; hand it to Replay first so arrow keys keep working
+    if ((frame === 0 && document.activeElement === back) || (frame === n - 1 && document.activeElement === next)) btn("replay").focus();
+    back.disabled = frame === 0;
+    next.disabled = frame === n - 1;
   };
   const play = guard(() => {
     halt(); go(0, true);
@@ -346,12 +352,11 @@ const mountFigure = (card, fig, ctx) => {
   build();
   return {
     rebuild: build,
-    seen(entry) {
+    seen: guard((entry) => {
       visible = entry.isIntersecting;
       syncLoop();
-      const half = entry.intersectionRatio >= 0.5 || (entry.rootBounds && entry.intersectionRect.height >= entry.rootBounds.height / 2);
-      if (half && !played && !REDUCED && r && n > 1) { played = true; play(); }
-    },
+      if (entry.intersectionRatio >= 0.5 && !played && !REDUCED && r && n > 1) { played = true; play(); }
+    }),
   };
 };
 

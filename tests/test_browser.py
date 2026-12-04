@@ -21,7 +21,7 @@ CHROME = str(MAC_CHROME) if MAC_CHROME.exists() else shutil.which("google-chrome
 REGISTERED = {p.stem for p in (ROOT / "assets" / "figures").glob("*.js") if p.name != "_registry.js"}
 
 PROBE = """<script>
-(() => {
+setTimeout(() => {
   const figs = [...document.querySelectorAll(".fig")].map((f) => {
     const card = f.closest(".fig-card");
     const err = f.querySelector(".fig-error");
@@ -31,11 +31,12 @@ PROBE = """<script>
              count: (card.querySelector(".fig-controls output") || {}).textContent || "" };
   });
   const out = window.__lessonReady
-    ? { figs, steps: POST.steps.length + (POST.scoreboard ? 1 : 0), scrollWidth: document.documentElement.scrollWidth, innerWidth,
+    ? { figs, steps: POST.steps.length + (POST.scoreboard ? 1 : 0),
+        scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth,
         extra: window.__probe ? window.__probe() : null }
     : { error: window.__err || "not ready" };
   document.title = "RESULT:" + JSON.stringify(out);
-})();
+}, WAIT);
 </script>"""
 CATCH = "<script>window.addEventListener('error', (e) => { window.__err = String(e.message); });</script>"
 
@@ -47,16 +48,18 @@ def lessons():
     return [FIXTURE, *examples]
 
 
-def load(path: Path, *flags: str, figures_js: str | None = None, probe: str = "") -> dict:
+def load(path: Path, *flags: str, figures_js: str | None = None, probe: str = "", wait_ms: int = 0) -> dict:
+    """wait_ms > 0 lets timers and IntersectionObserver run (virtual time) before the probe reads the page."""
     post = json.loads(path.read_text(encoding="utf-8"))
     page = renderer.render(post, renderer.TEMPLATE.read_text(encoding="utf-8"),
                            renderer.load_figures_js() if figures_js is None else figures_js)
-    page = page.replace("<head>", "<head>" + CATCH, 1).replace("</body>", probe + PROBE + "</body>", 1)
+    page = page.replace("<head>", "<head>" + CATCH, 1).replace("</body>", probe + PROBE.replace("WAIT", str(wait_ms)) + "</body>", 1)
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "page.html"
         out.write_text(page, encoding="utf-8")
         dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={d}/profile",
-                              "--window-size=1280,900", *flags, "--dump-dom", out.as_uri()],
+                              "--window-size=1280,900", *flags,
+                              *([f"--virtual-time-budget={wait_ms + 2000}"] if wait_ms else []), "--dump-dom", out.as_uri()],
                              capture_output=True, text=True, timeout=90).stdout
     m = re.search(r"<title>RESULT:(.*?)</title>", dom, re.S)
     if not m:
@@ -86,7 +89,7 @@ class BrowserTests(unittest.TestCase):
         for path in lessons():
             with self.subTest(path.name):
                 r = load(path, "--window-size=500,900")
-                self.assertLessEqual(r["scrollWidth"], r["innerWidth"])
+                self.assertLessEqual(r["scrollWidth"], r["clientWidth"])
 
     def test_reduced_motion_shows_final_frames(self):
         for path in lessons():
@@ -125,6 +128,43 @@ class ControllerTests(unittest.TestCase):
         r = load(FIXTURE, "--force-prefers-reduced-motion", figures_js=STUBS)
         ok = [f for f in r["figs"] if f["ready"]]
         self.assertTrue(ok and all(f["frame"] == 2 and f["count"] == "3 / 3" for f in ok), ok)
+
+
+# Arrow keys must keep stepping after the focused Back/Next button is disabled at an end.
+KEYS = """<script>addEventListener("load", async () => {
+  const card = document.querySelectorAll(".fig-card")[1], fig = card.querySelector(".fig");
+  const frame = () => new Promise((ok) => setTimeout(ok, 100));
+  const press = async (key) => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); await frame(); };
+  // headless Chrome skips the focus fixup that drops a disabled button's focus to <body>, so check the cause:
+  // focus must stay inside the card on an element that is not disabled.
+  const state = () => ({ frame: fig.dataset.frame, focusUsable: card.contains(document.activeElement) && !document.activeElement.disabled });
+  card.querySelector('[data-act="next"]').focus();
+  for (const k of ["ArrowRight", "ArrowRight", "ArrowRight"]) await press(k);
+  const atEnd = state();
+  for (const k of ["ArrowLeft", "ArrowLeft", "ArrowLeft"]) await press(k);
+  window.__keys = { atEnd, atStart: state() };
+});
+window.__probe = () => window.__keys || null;</script>"""
+
+# The scoreboard loops and its start() and stop() both throw; the architecture figure below must still autoplay.
+BAD_LOOP = STUBS + """
+FIGURES.bars = () => ({ html: "<svg></svg>", frames: 1, loop: true, show() {},
+  start() { throw new Error("start boom"); }, stop() { throw new Error("stop boom"); } });"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class ControllerIsolationTests(unittest.TestCase):
+    def test_arrow_keys_survive_disabled_end_buttons(self):
+        r = load(FIXTURE, figures_js=STUBS, probe=KEYS, wait_ms=1500)
+        self.assertEqual(r["extra"], {"atEnd": {"frame": "2", "focusUsable": True},
+                                      "atStart": {"frame": "0", "focusUsable": True}})
+
+    def test_throwing_loop_does_not_stop_other_figures(self):
+        r = load(FIXTURE, "--window-size=1280,2400", figures_js=BAD_LOOP, wait_ms=3000)
+        bars, arch = r["figs"][0], r["figs"][1]
+        self.assertEqual(bars["error"], "start boom")
+        self.assertEqual(arch["type"], "architecture")
+        self.assertEqual(arch["frame"], 2, arch)
 
 
 if __name__ == "__main__":
