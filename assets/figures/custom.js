@@ -11,6 +11,10 @@
     const w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
     if (!svg.hasAttribute("viewBox") && w > 0 && h > 0) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.removeAttribute("width"); svg.removeAttribute("height");
+    // natural size, never blown up past it: cap at the drawing's own width, scale down to the card
+    const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    const nat = vb.length === 4 && vb[2] > 0 ? vb[2] : w;
+    svg.setAttribute("style", `display:block;width:100%;height:auto;margin:0 auto${nat > 0 ? `;max-width:${nat}px` : ""}`);
     svg.setAttribute("role", "img");
     if (!svg.getAttribute("aria-label")) svg.setAttribute("aria-label", ctx.step ? ctx.step.takeaway : "Custom figure");
     return { html: new XMLSerializer().serializeToString(svg), frames: 1, show() {} };

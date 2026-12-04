@@ -13,7 +13,7 @@
   ${S} .lifeline { stroke: var(--ink-20); stroke-dasharray: 3 4; }
   ${S} .msg path.line { fill: none; stroke: var(--ink-60); stroke-width: 1.6; }
   ${S} .msg.return path.line { stroke-dasharray: 6 4; }
-  ${S} .msg.inferred path.line { stroke: var(--ink-40); stroke-dasharray: 2 3; }
+  ${S} .msg.inferred path.line { stroke: var(--ink-40); stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
   ${S} .msg .lbl-bg { fill: var(--white); }
   ${S} .msg.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
   ${S} .msg text { font-weight: 500; fill: var(--ink-95); }
@@ -125,13 +125,15 @@
       + L.rows.map((r) => msgSvg(r, L, pre)).join("")
       + `<circle class="dot" r="4" cx="0" cy="0" style="opacity:0"/></svg>`;
 
+    let fontsHooked = false;
     return {
       html,
       frames: fig.messages.length,
       show(root, frame, animate) {
         const svg = root.querySelector("svg"), dot = svg.querySelector(".dot");
         const fit = () => fitHeads(svg, L.headW - 8, C.font);
-        fit(); document.fonts.ready.then(fit);   // re-measure once the web font is in
+        fit();
+        if (!fontsHooked) { fontsHooked = true; document.fonts.ready.then(fit); }   // re-measure once the web font is in
         svg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
         svg.querySelectorAll(".msg").forEach((g) => { g.style.opacity = +g.dataset.i <= frame ? 1 : 0; });
         svg.querySelectorAll(".reveal").forEach((p) => { p.style.strokeDashoffset = "0px"; });

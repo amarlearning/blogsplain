@@ -20,11 +20,12 @@
   ${S} .node.focus rect.box { fill: var(--sky-tint); stroke: var(--blue); stroke-width: 2; }
   ${S} .node:focus { outline: none; }
   ${S} .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
-  ${S} .node.inferred rect.box { stroke-dasharray: 5 4; stroke: var(--ink-40); }
+  ${S} .node.inferred rect.box { stroke-dasharray: 2 4; stroke-linecap: round; stroke: var(--ink-40); }
+  ${S} .node.inferred { opacity: .7; }
   ${S} .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
   ${S} .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
   ${S} .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
-  ${S} .edge.inferred path { stroke-dasharray: 5 4; }
+  ${S} .edge.inferred path { stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
   ${S} .edge.hot path { stroke: var(--blue); stroke-width: 2; }
   ${S} .edge .elabel { font: 500 12px/1 var(--sans); fill: var(--ink-60); }
   ${S} .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
@@ -191,6 +192,7 @@
       wired = svg;
       svg.pauseAnimations();   // loops start paused; the controller starts them when on screen
       fitNodeText(svg);
+      document.fonts.ready.then(() => fitNodeText(svg));   // re-fit once the web font is in
       let opener = null;
       const hide = () => { detail.hidden = true; detail.innerHTML = ""; if (opener) opener.focus(); opener = null; };
       const open = (node) => {

@@ -27,7 +27,7 @@
     const html = `<div class="tbl" role="table" style="--cols:${cols}">`
       + `<div class="tbl-row tbl-head" role="row">${fig.columns.map((c) => `<div role="columnheader">${esc(c)}</div>`).join("")}</div>`
       + fig.rows.map((r) => `<div class="tbl-row" role="row">${r.cells.map((c, j) =>
-        `<div role="cell"><span class="k">${esc(fig.columns[j])}</span>${esc(c)}${j === 0 ? ctx.srcHtml(r.source) : ""}</div>`).join("")}</div>`).join("")
+        `<div role="cell"><span class="k" aria-hidden="true">${esc(fig.columns[j])}</span>${esc(c)}${j === 0 ? ctx.srcHtml(r.source) : ""}</div>`).join("")}</div>`).join("")
       + `</div>`;
     return { html, frames: 1, show() {} };
   };

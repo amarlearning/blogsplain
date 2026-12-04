@@ -13,7 +13,7 @@
   ${S} .state rect.hi { fill: var(--sky-tint); stroke: var(--blue); stroke-width: 2; opacity: 0; }
   ${S} .state text { font-weight: 600; fill: var(--ink); }
   ${S} .trans path { fill: none; stroke: var(--ink-60); stroke-width: 1.6; }
-  ${S} .trans.inferred path { stroke: var(--ink-40); stroke-dasharray: 2 3; }
+  ${S} .trans.inferred path { stroke: var(--ink-40); stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
   ${S} .tlbl .lbl-bg { fill: var(--white); }
   ${S} .tlbl.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
   ${S} .tlbl text { font-weight: 500; fill: var(--ink-95); }

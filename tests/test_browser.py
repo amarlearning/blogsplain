@@ -462,6 +462,7 @@ window.__probe = () => {
   const texts = [...tl.root.querySelectorAll(".tl-when, .tl-label")];
   const custom = document.querySelector('.fig[data-type="custom"] svg');
   const c2 = mount("custom", { type: "custom", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" aria-label="mine"><rect id="r" width="5" height="5"/></svg>' }, -1);
+  const c3 = mount("custom", { type: "custom", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100"/></svg>' }, 103);
   return {
     escaped: t.root.textContent.includes("<b>Why</b>") && t.root.textContent.includes("<i>x</i>") && !t.root.querySelector("b, i"),
     rowSources: table.querySelectorAll(".tbl-row .src a").length, headShown: getComputedStyle(table.querySelector(".tbl-head")).display !== "none",
@@ -470,6 +471,8 @@ window.__probe = () => {
     tlWhen: tl.root.querySelector(".tl-when").textContent,
     custom: [custom.getAttribute("role"), custom.getAttribute("aria-label") === POST.steps.find((s) => s.figure.type === "custom").takeaway, Math.round(box(custom).width) > 100],
     custom2: [c2.svg.getAttribute("aria-label"), c2.svg.querySelector("rect").id],
+    custom3: Math.round(box(c3.svg).width),
+    kHidden: table.querySelector(".tbl-row .k").getAttribute("aria-hidden"),
     narrow,
   };
 };</script>"""
@@ -482,6 +485,10 @@ class TableTimelineCustomTests(unittest.TestCase):
             with self.subTest(width=width):
                 r = load(FIXTURE, f"--window-size={width},900", probe=OTHERS)["extra"]
                 narrow = r.pop("narrow")
+                c3 = r.pop("custom3")
+                self.assertLessEqual(c3, 400)
+                self.assertGreater(c3, 100)
+                self.assertEqual(r.pop("kHidden"), "true")
                 self.assertEqual(narrow, width == 500)
                 self.assertEqual(r, {"escaped": True, "rowSources": 3, "headShown": not narrow, "keysShown": narrow,
                                      "tlTexts": 16, "tlOverlaps": 0, "tlOutside": 0, "tlWhen": "March 1, 2024",

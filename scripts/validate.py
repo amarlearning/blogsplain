@@ -246,6 +246,7 @@ def check_sequence(where: str, fig: dict, post: dict) -> list[Issue]:
         count(where, "actors", fig.get("actors"), 2, 5), count(where, "messages", fig.get("messages"), 2, 12),
         check_ids(where, "actor", actors),
         check_source(where, fig, required=False),
+        *(too_long(f"{where} actor '{a.get('id')}'", "label", a.get("label"), 18) for a in actors),
     ))
     for i, m in enumerate(msgs):
         w = f"{where} message {i + 1}"
@@ -273,6 +274,8 @@ def check_flow(where: str, fig: dict, post: dict) -> list[Issue]:
         err(f"{where}: hot '{fig.get('hot')}' is not a target id") if pattern == "hot" and fig.get("hot") not in {t.get("id") for t in tgts} else [],
         warn(f"{where}: hot is only used by pattern 'hot'") if "hot" in fig and pattern != "hot" else [],
         check_source(where, fig, required=False),
+        *(too_long(f"{where} {k} '{n.get('id')}'", "label", n.get("label"), 18) for k, ns in (("source", srcs), ("target", tgts)) for n in ns),
+        too_long(f"{where} via", "label", via.get("label"), 18) if isinstance(via, dict) else [],
     ))
 
 
@@ -286,6 +289,7 @@ def check_states(where: str, fig: dict, post: dict) -> list[Issue]:
         check_ids(where, "state", states),
         err(f"{where}: current '{fig.get('current')}' is not in states") if fig.get("current") is not None and fig["current"] not in sids else [],
         check_source(where, fig, required=False),
+        *(too_long(f"{where} state '{s.get('id')}'", "label", s.get("label"), 28) for s in states),
     ))
     for i, t in enumerate(trans):
         w = f"{where} transition {i + 1}"
@@ -318,6 +322,7 @@ def check_layout(where: str, fig: dict, post: dict) -> list[Issue]:
         *(err(f"{where}: size must be a positive integer") for n in sizes
           if n is not None and not (isinstance(n, int) and not isinstance(n, bool) and n > 0)),
         check_source(where, fig, required=False),
+        *(too_long(f"{where} field '{f.get('label')}'", "label", f.get("label"), 24) for f in fields),
     ))
     if total is None:
         return out
@@ -342,6 +347,7 @@ def check_bars(where: str, fig: dict, post: dict) -> list[Issue]:
             *(err(f"{w}: {k} is required") for k in ("label", "before", "after", "unit") if not str(it.get(k) or "").strip()),
             *(err(f"{w}: {k} must be a number >= 0 or [lo, hi] with lo <= hi") for k in ("before_n", "after_n")
               if not (is_num(it.get(k)) or (isinstance(it.get(k), list) and len(it[k]) == 2 and all(map(is_num, it[k])) and it[k][0] <= it[k][1]))),
+            too_long(w, "unit", it.get("unit"), 12),
             check_source(w, it, required=True),
         ))
     return out
@@ -369,6 +375,7 @@ def check_timeline(where: str, fig: dict, post: dict) -> list[Issue]:
         w = f"{where} event {i + 1}"
         out += list(chain(
             *(err(f"{w}: {k} is required") for k in ("when", "label") if not str(e.get(k) or "").strip()),
+            too_long(w, "when", e.get("when"), 20),
             check_source(w, e, required=True),
         ))
     return out

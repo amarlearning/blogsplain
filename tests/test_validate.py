@@ -199,6 +199,31 @@ class ValidateTests(unittest.TestCase):
         self.assertTrue(any("events needs 2–8" in m for m in self.fig_errors(t(9))))
         self.assertTrue(any("when" in m for m in self.fig_errors(t(2, {"label": "L", "source": SRC}))))
 
+    def test_label_length_limits_warn(self):
+        long = lambda n: "x" * n
+        flow = lambda **kw: {"type": "flow", "pattern": "spread", "sources": [{"id": "a", "label": "A"}],
+                             "targets": [{"id": "b", "label": "B"}], **kw}
+        bar = {"label": "L", "before": "1", "after": "2", "unit": "ms", "before_n": 1, "after_n": 2, "source": SRC}
+        seq = {"type": "sequence", "actors": [{"id": "a0", "label": "A"}, {"id": "a1", "label": "B"}],
+               "messages": [{"from": "a0", "to": "a1", "label": "hi", "kind": "call"}] * 2}
+        st = {"type": "states", "states": [{"id": "s0", "label": "A"}, {"id": "s1", "label": "B"}], "transitions": []}
+        fld = {"label": "F", "description": "d"}
+        tl = {"when": "2024", "label": "L", "source": SRC}
+        cases = [
+            ("actor", lambda n: dict(seq, actors=[{"id": "a0", "label": long(n)}, seq["actors"][1]]), 18),
+            ("state", lambda n: dict(st, states=[{"id": "s0", "label": long(n)}, st["states"][1]]), 28),
+            ("unit", lambda n: {"type": "bars", "items": [dict(bar, unit=long(n))]}, 12),
+            ("source", lambda n: flow(sources=[{"id": "a", "label": long(n)}]), 18),
+            ("target", lambda n: flow(targets=[{"id": "b", "label": long(n)}]), 18),
+            ("via", lambda n: flow(via={"id": "v", "label": long(n)}), 18),
+            ("field", lambda n: {"type": "layout", "fields": [dict(fld, label=long(n))]}, 24),
+            ("when", lambda n: {"type": "timeline", "events": [dict(tl, when=long(n))] * 2}, 20),
+        ]
+        for name, make, limit in cases:
+            with self.subTest(name):
+                self.assertFalse(self.has(self.with_fig(make(limit), system=False), f"(limit {limit})", "warn"))
+                self.assertTrue(self.has(self.with_fig(make(limit + 1), system=False), f"(limit {limit})", "warn"))
+
     def test_custom_svg_rejects_active_content(self):
         c = lambda svg: self.with_fig({"type": "custom", "svg": svg}, False)
         for bad in ('<svg><SCRIPT>x</SCRIPT></svg>', '<svg><rect onload="x"/></svg>', '<svg><a href="javascript:x"/></svg>',
