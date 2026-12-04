@@ -228,8 +228,9 @@
       + plan.dots.map((p) => `<circle class="dot" r="${p.big ? 6 : 4}" cx="0" cy="0"/>`).join("")
       + `</svg>`;
 
-    // animations are made once per drawn svg and start paused on the still moment; start/stop only play/pause them
+    // animations are made once per drawn svg and held on the still moment; start plays them, stop holds them again
     let svg = null, anims = [];
+    const hold = () => anims.forEach((a) => { a.pause(); a.currentTime = plan.still * 1000; });
     const wire = (root) => {
       const s = root.querySelector("svg");
       if (s === svg) return;
@@ -238,10 +239,9 @@
       fitNow(); document.fonts.ready.then(fitNow);   // re-measure once the web font is in
       anims = [...s.querySelectorAll(".dot")].map((el, i) => {
         const p = plan.dots[i], a = el.animate(keyframes(p.pts, plan.T), { duration: plan.T * 1000, iterations: Infinity, delay: -(p.phase || 0) * 1000 });
-        a.pause();
-        a.currentTime = plan.still * 1000;
         return a;
       });
+      hold();
     };
 
     return {
@@ -250,7 +250,8 @@
       loop: true,
       show(root) { wire(root); },
       start(root) { wire(root); anims.forEach((a) => a.play()); },
-      stop(root) { wire(root); anims.forEach((a) => a.pause()); },
+      // paused anywhere in the cycle the frame could be empty (mid-merge, mid-split), so stop lands on the still moment
+      stop(root) { wire(root); hold(); },
     };
   };
 })();

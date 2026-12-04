@@ -269,10 +269,18 @@ window.__probe = () => {
     const running = state("running"), countAfter = anims().length;
     r.stop(root); const stopped = state("paused");
     r.start(root); const resumed = state("running"); r.stop(root);
+    // stop at ten points across the cycle (mid-merge, mid-split, empty gaps included): the still frame is never empty
+    const shownNow = () => dots.filter((d) => +getComputedStyle(d).opacity > 0.5).length;
+    const emptyAfterStop = Array.from({ length: 10 }, (_, j) => {
+      r.start(root);
+      anims().forEach((a) => { a.currentTime = a.effect.getTiming().duration * j / 10; });
+      r.stop(root);
+      return shownNow();
+    }).filter((x) => x === 0).length;
     const srcs = [...svg.querySelectorAll('.node.source rect.box')].map(box), tgts = [...svg.querySelectorAll('.node.target rect.box')].map(box);
     out[pattern] = {
       frames: r.frames, loop: r.loop, paused0, running, stopped, resumed, doubled: countAfter !== count,
-      dotsShown: shown.length > 0, dotsOut: shown.filter((d) => !inside(box(d), box(svg))).length,
+      dotsShown: shown.length > 0, emptyAfterStop, dotsOut: shown.filter((d) => !inside(box(d), box(svg))).length,
       ids: [...svg.querySelectorAll("[id]")].every((e) => e.id.startsWith(`s${90 + k}-`)),
       textOut: [...svg.querySelectorAll(".node")].filter((g) => !inside(box(g.querySelector("text")), box(g.querySelector("rect.box")))).length,
       boxOverlap: overlaps([...svg.querySelectorAll(".node rect.box")]),
@@ -297,7 +305,7 @@ class FlowTests(unittest.TestCase):
                 for pattern, got in r.items():
                     with self.subTest(pattern=pattern):
                         self.assertEqual(got, {"frames": 1, "loop": True, "paused0": True, "running": True, "stopped": True, "resumed": True,
-                                               "doubled": False, "dotsShown": True, "dotsOut": 0, "ids": True, "textOut": 0, "boxOverlap": 0,
+                                               "doubled": False, "dotsShown": True, "emptyAfterStop": 0, "dotsOut": 0, "ids": True, "textOut": 0, "boxOverlap": 0,
                                                "order": True, "hot": ["n0"] if pattern == "hot" else []})
 
     def test_loops_on_screen_and_holds_still_under_reduced_motion(self):
