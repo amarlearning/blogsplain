@@ -7,7 +7,8 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # 24.04: the newest image that still has Python 3.9 builds
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -22,5 +23,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      # the lesson pages are designed in Inter; without it, label fitting measures a wider fallback font
+      - name: Install Inter
+        run: sudo apt-get install -y -q fonts-inter
       - name: Run tests (browser tests use the runner's Google Chrome)
         run: python -m unittest discover -v tests
