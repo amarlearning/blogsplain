@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/amarlearning/blogsplain/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/amarlearning/blogsplain/test.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0075de?style=flat-square" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/agent-skill-ffb110?style=flat-square" alt="Agent skill">
   <img src="https://img.shields.io/badge/python-3.9%2B-62aef0?style=flat-square" alt="Python 3.9+">
@@ -36,7 +37,7 @@ knowing that it exists.
 <p align="center">
   <img src="docs/img/lesson.gif" alt="A blogsplain step playing: a sequence figure draws three reads, a fast answer, then a late answer from a busy node, showing why quiet reads slowed down" width="760">
   <br>
-  <sub>Step 4 of a lesson on Discord's message database. Each figure plays as you scroll to it.</sub>
+  <sub>Step 4 of a lesson on Discord's message database. Each figure plays as you scroll to it. <a href="https://amarlearning.github.io/blogsplain/examples/discord-trillions-of-messages.html">Open the full lesson</a></sub>
 </p>
 
 ## What you get
@@ -75,13 +76,13 @@ A pretty diagram that's wrong is worse than none. blogsplain is built to stay ho
 
 ## See it
 
-Three finished lessons live in [`examples/`](examples/). Download one and open it in your browser.
+Three finished lessons, live in your browser. Scroll, and use Back, Next and Replay on any figure.
 
 | Lesson | What you'll learn |
 | --- | --- |
-| [Discord: storing trillions of messages](examples/discord-trillions-of-messages.html) | Why one busy channel could slow a 177-node Cassandra cluster, and how a Rust layer and ScyllaDB fixed it |
-| [Stripe: rate limiters](examples/stripe-rate-limiters.html) | The four kinds of limiter Stripe runs, and how each protects the API |
-| [Instagram: sharding and IDs](examples/instagram-sharding-ids.html) | How Instagram packs time, shard and sequence into one 64-bit ID |
+| [Discord: storing trillions of messages](https://amarlearning.github.io/blogsplain/examples/discord-trillions-of-messages.html) | Why one busy channel could slow a 177-node Cassandra cluster, and how a Rust layer and ScyllaDB fixed it |
+| [Stripe: rate limiters](https://amarlearning.github.io/blogsplain/examples/stripe-rate-limiters.html) | The four kinds of limiter Stripe runs, and how each protects the API |
+| [Instagram: sharding and IDs](https://amarlearning.github.io/blogsplain/examples/instagram-sharding-ids.html) | How Instagram packs time, shard and sequence into one 64-bit ID |
 
 ## Get started
 
@@ -89,13 +90,27 @@ blogsplain is a standard `SKILL.md` skill, so it works with any coding agent tha
 skills, such as Claude Code, Codex, Cursor or Gemini CLI. The agent needs to be able to
 fetch web pages and run Python.
 
-**1. Install the skill** by cloning it into your agent's skills folder. For Claude Code:
+**1. Install the skill.**
 
-```bash
-git clone https://github.com/amarlearning/blogsplain ~/.claude/skills/blogsplain
+In **Claude Code**, install it as a plugin:
+
+```
+/plugin install blogsplain --marketplace amarlearning/blogsplain
 ```
 
-Other agents load skills from their own folder; check your agent's docs for the path.
+On older Claude Code versions, add the marketplace first:
+
+```
+/plugin marketplace add amarlearning/blogsplain
+/plugin install blogsplain@blogsplain
+```
+
+For **any other agent**, clone it into the folder your agent loads skills from (check your
+agent's docs for the path):
+
+```bash
+git clone https://github.com/amarlearning/blogsplain <your-agent-skills-folder>/blogsplain
+```
 
 **2. Ask your agent** with a link:
 

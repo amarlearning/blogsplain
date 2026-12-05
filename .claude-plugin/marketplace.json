@@ -1,0 +1,15 @@
+{
+  "name": "blogsplain",
+  "description": "Turn hard engineering blog posts into visual, step-by-step lessons with accurate, sourced, animated figures.",
+  "owner": { "name": "Amar Prakash Pandey", "url": "https://github.com/amarlearning" },
+  "plugins": [
+    {
+      "name": "blogsplain",
+      "source": "./",
+      "description": "Turn a hard engineering blog post into a visual lesson: plain-language steps, each proved by one accurate, sourced, animated figure.",
+      "version": "1.0.0",
+      "category": "learning",
+      "tags": ["agent-skills", "system-design", "explainer", "visualization", "diagrams"]
+    }
+  ]
+}
