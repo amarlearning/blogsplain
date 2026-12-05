@@ -10,6 +10,9 @@ The goal is to **teach, not summarise**: a reader should finish able to explain 
 to a colleague. Each step is one takeaway sentence, a short plain explanation, and one figure
 that proves the takeaway.
 
+Paths below are relative to this skill's folder (the folder holding this SKILL.md), written
+`<skill>/…`. Run commands from the user's working folder and save the lesson files there.
+
 Files:
 - `references/schema.md` — every field and limit. Read it before writing JSON.
 - `references/explainer-principles.md` — why lessons are built this way, and the table for picking figures.
@@ -19,8 +22,9 @@ Files:
 
 ## Workflow
 
-1. **Fetch the full post.** Ask the fetch for every heading in order, every named component,
-   how requests flow, every number exactly as written, the problems, and each migration step.
+1. **Fetch the full post and save its text** as `<company>-<slug>.source.txt`, the post's own
+   words, not a summary. Read it for every heading in order, every named component, how
+   requests flow, every number exactly as written, the problems, and each migration step.
    Diagrams in posts are images, so their contents are unknown to you. If the post can't be
    fetched in full (truncated or unreachable), stop and tell the user: never write a lesson
    from memory, other summaries or partial text. Use `"paraphrase": true` only for evidence in
@@ -63,11 +67,12 @@ Files:
 
 7. **Render, fix, look.**
    ```bash
-   python3 scripts/render.py <company>-<slug>.json
+   python3 <skill>/scripts/render.py <company>-<slug>.json --source <company>-<slug>.source.txt
    ```
-   Fix every error; fix warnings unless you have a reason. Then open the HTML and look at
-   **every figure** at desktop width and at phone width (about 400px): labels fit, nothing
-   scrolls sideways, each animation ends on a frame that shows the takeaway.
+   `--source` flags every quoted `evidence` that isn't in the saved post. Fix every error; fix
+   warnings unless you have a reason. Then, if you can open a browser, look at **every figure**
+   at desktop width and at phone width (about 400px): labels fit, nothing scrolls sideways,
+   each animation ends on a frame that shows the takeaway. If you can't, say so in the delivery note.
 
 ## Rules
 
@@ -97,11 +102,11 @@ Files:
 - [ ] Every evidence is verbatim and findable in its section, or marked `paraphrase`.
 - [ ] Inferred items are marked and few; made-up scenarios are `illustrative` with a `caption_note`.
 - [ ] Each term is used in the lesson; no step leans on an undefined term.
-- [ ] render.py: 0 errors; warnings fixed or deliberate.
-- [ ] Opened the HTML and checked every figure at desktop and phone width.
+- [ ] render.py with `--source`: 0 errors; warnings fixed or deliberate.
+- [ ] Opened the HTML and checked every figure at desktop and phone width (or said you couldn't).
 - [ ] Delivery note lists: anything inferred, anything paraphrased or unfetched, any `custom` figure, and the `unknowns`.
 
 ## Naming
 
 `<company>-<short-slug>.json`, lowercase with hyphens (`discord-trillions-of-messages.json`).
-The HTML gets the same name.
+The HTML and the saved post text (`.source.txt`) get the same name.

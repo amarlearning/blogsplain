@@ -70,7 +70,8 @@ A pretty diagram that's wrong is worse than none. blogsplain is built to stay ho
 - **No post, no lesson.** If the full post can't be fetched, the skill stops instead of
   writing from memory.
 - **A validator checks every lesson** for missing sources, malformed figures and overlong
-  text before the page is written.
+  text before the page is written. Given the saved post, it also checks that every quote
+  really appears in it.
 
 ## See it
 
@@ -110,6 +111,8 @@ there are no dependencies.
 ```bash
 python3 scripts/render.py references/example-discord.json -o discord.html
 ```
+
+Add `--source post.txt` (the post's saved text) to check every quote against the post.
 
 The lesson format is documented in [`references/schema.md`](references/schema.md).
 

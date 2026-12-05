@@ -870,7 +870,7 @@
           "previous": "4 TB avg",
           "source": {
             "section": "Several Months Later…",
-            "evidence": "Each ScyllaDB node has 9 TB of disk space, up from the average of 4 TB per Cassandra node."
+            "evidence": "9 TB of disk space, up from the average of 4 TB"
           }
         }
       ],

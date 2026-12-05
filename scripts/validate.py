@@ -455,3 +455,36 @@ FIGURE_CHECKS.update(layout=check_layout, bars=check_bars, table=check_table, ti
 
 def validate(post: dict) -> list[Issue]:
     return check_post(post) + (check_system(post) if "system" in post else [])
+
+
+def _words_only(text: str) -> str:
+    # quote marks, dashes, markdown and line breaks differ between copies of a post; words don't
+    return " ".join(re.findall(r"[a-z0-9]+", html.unescape(str(text)).lower()))
+
+
+def _sources(node: object, path: str):
+    if isinstance(node, dict):
+        if isinstance(node.get("evidence"), str):
+            yield path, node
+        for k, v in node.items():
+            yield from _sources(v, f"{path}.{k}" if path else k)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _sources(v, f"{path}[{i}]")
+
+
+def check_evidence(post: dict, source_text: str) -> list[Issue]:
+    """Error for every quoted evidence (not marked paraphrase) whose words aren't in the saved post."""
+    text = f" {_words_only(source_text)} "
+    issues: list[Issue] = []
+    for where, src in _sources(post, ""):
+        if src.get("paraphrase") is True:
+            continue
+        # "…" or "..." marks a cut: each piece must appear, in order
+        pos = 0
+        for piece in filter(None, (_words_only(p) for p in re.split(r"…|\.\.\.", src["evidence"]))):
+            pos = text.find(f" {piece} ", pos)
+            if pos < 0:
+                issues += err(f"{where}: evidence not found in the source text: \"{src['evidence']}\"")
+                break
+    return issues

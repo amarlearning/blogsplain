@@ -5,6 +5,7 @@ Usage:
     python render.py post.json            # validate, then write post.html next to it
     python render.py post.json -o out.html
     python render.py post.json --check    # validate only
+    python render.py post.json --source post.source.txt  # also check quotes against the saved post
 
 Exit code 1 if validation finds errors. Warnings are printed but do not block.
 """
@@ -18,7 +19,7 @@ from pathlib import Path
 from typing import Iterable
 
 sys.path.insert(0, str(Path(__file__).parent))
-from validate import Issue, validate  # noqa: E402
+from validate import Issue, check_evidence, validate  # noqa: E402
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TEMPLATE = ASSETS / "template.html"
@@ -61,6 +62,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("post", type=Path)
     ap.add_argument("-o", "--out", type=Path)
     ap.add_argument("--check", action="store_true", help="validate only")
+    ap.add_argument("--source", type=Path, help="saved text of the post: every quoted evidence must appear in it")
     args = ap.parse_args(argv)
 
     try:
@@ -69,7 +71,10 @@ def main(argv: list[str]) -> int:
         print(f"ERROR  {args.post} is not valid JSON: {e}", file=sys.stderr)
         return 1
 
-    if report(validate(post)):
+    issues = validate(post)
+    if args.source:
+        issues += check_evidence(post, args.source.read_text(encoding="utf-8"))
+    if report(issues):
         return 1
     if args.check:
         return 0

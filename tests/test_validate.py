@@ -283,5 +283,30 @@ class ValidateTests(unittest.TestCase):
                 self.assertTrue(any(text in e for e in m(bad)), m(bad))
 
 
+
+class EvidenceTests(unittest.TestCase):
+    TEXT = "## Why\n\nWe\u2019re going from running **177** Cassandra nodes to just 72 ScyllaDB nodes.\nOther text."
+
+    def post(self, evidence, **extra):
+        return {"steps": [{"figure": {"rows": [{"source": {"section": "S", "evidence": evidence, **extra}}]}}]}
+
+    def test_quote_found_despite_quote_marks_markdown_and_case(self):
+        self.assertEqual(v.check_evidence(self.post("we're going from running 177 Cassandra nodes"), self.TEXT), [])
+
+    def test_quote_with_a_cut_needs_each_piece_in_order(self):
+        self.assertEqual(v.check_evidence(self.post("going from running \u2026 72 ScyllaDB nodes"), self.TEXT), [])
+        self.assertTrue(v.check_evidence(self.post("72 ScyllaDB nodes ... going from running"), self.TEXT))
+
+    def test_missing_quote_is_an_error_with_its_path(self):
+        issues = v.check_evidence(self.post("going from 180 Cassandra nodes"), self.TEXT)
+        self.assertEqual(len(issues), 1)
+        self.assertEqual(issues[0][0], "error")
+        self.assertIn("steps[0].figure.rows[0].source", issues[0][1])
+
+    def test_paraphrase_is_skipped_and_partial_words_do_not_match(self):
+        self.assertEqual(v.check_evidence(self.post("they cut nodes", paraphrase=True), self.TEXT), [])
+        self.assertTrue(v.check_evidence(self.post("ing from running"), self.TEXT))
+
+
 if __name__ == "__main__":
     unittest.main()

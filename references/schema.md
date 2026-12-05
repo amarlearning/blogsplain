@@ -83,6 +83,8 @@ Two consecutive steps with identical figures warn.
 ```
 
 - `evidence` is a **verbatim quote** a reviewer can find with search. Over 25 words is an error; 15–25 words warns. Aim under 15.
+  With `render.py --source <saved post text>`, any evidence whose words aren't in the post is an error
+  (quote marks, dashes, case and markdown are ignored; `…` or `...` marks a cut, and each piece must appear in order).
 - `paraphrase: true` when the evidence is not verbatim (the post couldn't be fetched in full, or the passage is too long to quote). It renders as `Paraphrase: ...` with no quote marks. Word limits still apply.
 - Where a source is required, missing `section` or `evidence` is an error.
 - `confidence`: `stated` (default) or `inferred`, on components, edges, sequence messages and state transitions. Inferred items render **dotted and lighter** and still need a `source` pointing at the passage that implies them.
