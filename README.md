@@ -16,13 +16,42 @@
 </p>
 
 <p align="center">
+  <a href="#get-started">Get started</a>&nbsp;&nbsp;&nbsp;
   <a href="#see-it">Examples</a>&nbsp;&nbsp;&nbsp;
-  <a href="#get-started">Install</a>&nbsp;&nbsp;&nbsp;
   <a href="#accurate-by-design">Why you can trust it</a>&nbsp;&nbsp;&nbsp;
   <a href="#how-it-works">How it works</a>
 </p>
 
 ---
+
+## Get started
+
+**1. Install it.** In Claude Code:
+
+```
+/plugin install blogsplain --marketplace amarlearning/blogsplain
+```
+
+<details>
+<summary>Using Codex, Cursor, Gemini CLI or another agent?</summary>
+
+blogsplain is a plain `SKILL.md` skill. Your agent needs to be able to fetch web pages and run
+Python 3.9+. Clone it into the folder your agent loads skills from:
+
+```bash
+git clone https://github.com/amarlearning/blogsplain <your-agent-skills-folder>/blogsplain
+```
+
+On older Claude Code versions, run `/plugin marketplace add amarlearning/blogsplain`, then
+`/plugin install blogsplain@blogsplain`.
+</details>
+
+**2. Give your agent a post.**
+
+> Explain this post visually: https://discord.com/blog/how-discord-stores-trillions-of-messages
+
+**3. Open the page.** You get one HTML file, such as `discord-trillions-of-messages.html`, in
+your current folder. It works offline and needs nothing installed.
 
 ## Why
 
@@ -84,39 +113,17 @@ Three finished lessons, live in your browser. Scroll, and use Back, Next and Rep
 | [Stripe: rate limiters](https://amarlearning.github.io/blogsplain/examples/stripe-rate-limiters.html) | The four kinds of limiter Stripe runs, and how each protects the API |
 | [Instagram: sharding and IDs](https://amarlearning.github.io/blogsplain/examples/instagram-sharding-ids.html) | How Instagram packs time, shard and sequence into one 64-bit ID |
 
-## Get started
-
-blogsplain is a standard `SKILL.md` skill, so it works with any coding agent that loads
-skills, such as Claude Code, Codex, Cursor or Gemini CLI. The agent needs to be able to
-fetch web pages and run Python.
-
-**1. Install the skill.**
-
-In **Claude Code**, install it as a plugin:
+## How it works
 
 ```
-/plugin install blogsplain --marketplace amarlearning/blogsplain
+blog post ──▶ agent follows SKILL.md ──▶ lesson.json ──▶ validate.py ──▶ render.py ──▶ lesson.html
 ```
 
-On older Claude Code versions, add the marketplace first:
-
-```
-/plugin marketplace add amarlearning/blogsplain
-/plugin install blogsplain@blogsplain
-```
-
-For **any other agent**, clone it into the folder your agent loads skills from (check your
-agent's docs for the path):
-
-```bash
-git clone https://github.com/amarlearning/blogsplain <your-agent-skills-folder>/blogsplain
-```
-
-**2. Ask your agent** with a link:
-
-> Explain this post visually: https://discord.com/blog/how-discord-stores-trillions-of-messages
-
-The agent reads the whole post, writes the lesson as JSON, checks it, and saves the HTML page.
+- [`SKILL.md`](SKILL.md) tells the agent how to read a post and build the lesson.
+- [`scripts/validate.py`](scripts/validate.py) checks the lesson; [`scripts/render.py`](scripts/render.py)
+  inlines the template and figure code into one file that works offline.
+- [`assets/figures/`](assets/figures/) holds one small renderer per figure type.
+- [`docs/design.md`](docs/design.md) explains the design and the research behind it.
 
 ### Render a lesson by hand
 
@@ -130,18 +137,6 @@ python3 scripts/render.py references/example-discord.json -o discord.html
 Add `--source post.txt` (the post's saved text) to check every quote against the post.
 
 The lesson format is documented in [`references/schema.md`](references/schema.md).
-
-## How it works
-
-```
-blog post ──▶ agent follows SKILL.md ──▶ lesson.json ──▶ validate.py ──▶ render.py ──▶ lesson.html
-```
-
-- [`SKILL.md`](SKILL.md) tells the agent how to read a post and build the lesson.
-- [`scripts/validate.py`](scripts/validate.py) checks the lesson; [`scripts/render.py`](scripts/render.py)
-  inlines the template and figure code into one file that works offline.
-- [`assets/figures/`](assets/figures/) holds one small renderer per figure type.
-- [`docs/design.md`](docs/design.md) explains the design and the research behind it.
 
 ## Contributing
 
