@@ -1,5 +1,5 @@
 {
-  "schema_version": "1",
+  "schema_version": "2",
   "post": {
     "title": "How Discord Stores Trillions of Messages",
     "company": "Discord",
@@ -8,465 +8,659 @@
     "author": "Bo Ingram",
     "highlight": "Trillions"
   },
-  "hook": "Discord's message database grew to 177 nodes and constant pages. A thin Rust layer and a nine-day migration to ScyllaDB calmed it down.",
-  "tldr": [
-    "Messages live in Cassandra partitions keyed by channel and a fixed time bucket.",
-    "Busy channels in huge servers created hot partitions, and JVM garbage collection made latency unpredictable.",
-    "A Rust data-service layer merged duplicate reads and sent each channel to one instance.",
-    "A purpose-built Rust migrator copied trillions of messages to ScyllaDB in about nine days.",
-    "177 Cassandra nodes became 72 ScyllaDB nodes, with much steadier p99 latency."
-  ],
-  "outcomes": {
-    "title": "Impact at a glance",
-    "summary": "A thin data-service layer bought time; the migration then made the message store smaller and steadier.",
+  "question": "Why did Discord's message database keep paging on-call, and what finally made it calm?",
+  "hook": "One busy channel could slow a 177-node Cassandra cluster. A Rust layer that merges duplicate reads, then a nine-day copy to ScyllaDB, left 72 steady nodes.",
+  "scoreboard": {
+    "type": "bars",
     "items": [
       {
-        "label": "Database nodes",
+        "label": "Message database nodes",
         "before": "177",
         "after": "72",
-        "trend": "improved",
+        "before_n": 177,
+        "after_n": 72,
+        "unit": "nodes",
         "source": {
           "section": "Several Months Later…",
-          "evidence": "From 177 Cassandra nodes to 72 ScyllaDB nodes",
-          "anchor": "#several-months-later"
-        }
-      },
-      {
-        "label": "p99, fetching history",
-        "before": "40-125ms",
-        "after": "15ms",
-        "trend": "improved",
-        "source": {
-          "section": "Several Months Later…",
-          "evidence": "40-125ms p99 on Cassandra, 15ms on ScyllaDB",
-          "anchor": "#several-months-later"
-        }
-      },
-      {
-        "label": "p99, message insert",
-        "before": "5-70ms",
-        "after": "5ms",
-        "trend": "improved",
-        "source": {
-          "section": "Several Months Later…",
-          "evidence": "Insert went from 5-70ms p99 to steady 5ms",
-          "anchor": "#several-months-later"
-        }
-      },
-      {
-        "label": "Migration estimate",
-        "before": "three months",
-        "after": "nine days",
-        "trend": "improved",
-        "source": {
-          "section": "A Very Big Migration",
-          "evidence": "Spark migrator: three months; Rust migrator: nine days",
-          "anchor": "#a-very-big-migration"
+          "evidence": "From 177 Cassandra nodes to 72 ScyllaDB nodes"
         }
       }
     ]
   },
-  "layers": [
-    "Clients",
-    "API",
-    "Data services",
-    "Storage"
-  ],
-  "components": [
+  "terms": [
     {
-      "id": "users",
-      "label": "Discord users",
-      "sublabel": "huge servers, @everyone",
-      "kind": "client",
-      "layer": 0,
-      "detail": "Servers with very large memberships send far more messages, and one announcement can send many people to the same channel at once.",
-      "confidence": "stated",
+      "term": "Partition",
+      "plain": "A group of rows stored together on the same nodes, found by one key.",
+      "example": "One channel's messages from one time window.",
       "source": {
         "section": "Our Cassandra Troubles",
-        "evidence": "Servers with large memberships generate far more messages than small ones"
+        "evidence": "along with a bucket, which is a static time window."
       }
     },
     {
-      "id": "api",
-      "label": "API monolith",
-      "kind": "service",
-      "layer": 1,
-      "detail": "Discord's main API service. The post describes the data services as sitting between it and the databases.",
-      "confidence": "stated",
+      "term": "Quorum",
+      "plain": "A majority of a partition's copies. A read or write counts as done only when a quorum has answered.",
+      "example": "With three copies, two must answer.",
       "source": {
-        "section": "Data Services Serving Data",
-        "evidence": "Data services sit between the API monolith and the database clusters"
+        "section": "Our Cassandra Troubles",
+        "evidence": "Since we perform reads and writes with quorum consistency level"
       }
     },
     {
-      "id": "data_service",
-      "label": "Data services",
-      "sublabel": "Rust · Tokio · gRPC",
-      "kind": "service",
-      "layer": 2,
-      "detail": "Roughly one gRPC endpoint per database query and deliberately no business logic. Their main job is request coalescing.",
-      "confidence": "stated",
+      "term": "Compaction",
+      "plain": "Background cleanup that merges a database's files on disk so reads have less to search.",
+      "example": "When it falls behind, every read gets slower.",
       "source": {
-        "section": "Data Services Serving Data",
-        "evidence": "one gRPC endpoint per database query, no business logic"
+        "section": "Our Cassandra Troubles",
+        "evidence": "We were prone to falling behind on compactions"
       }
     },
     {
-      "id": "migrator",
-      "label": "Rust migrator",
-      "sublabel": "SQLite checkpoints",
-      "kind": "worker",
-      "layer": 2,
-      "detail": "Built by extending the data-service library. Reads token ranges from Cassandra, checkpoints progress locally in SQLite, and writes into ScyllaDB.",
-      "confidence": "stated",
+      "term": "Tombstone",
+      "plain": "A marker left where data was deleted. It is only cleared away by compaction.",
+      "example": "Ranges full of old tombstones stalled the migration.",
       "source": {
         "section": "A Very Big Migration",
-        "evidence": "extended the data service library into a migrator, checkpointing in SQLite"
+        "evidence": "gigantic ranges of tombstones that were never compacted away"
       }
     },
     {
-      "id": "cassandra",
-      "label": "cassandra-messages",
-      "sublabel": "Cassandra · JVM",
-      "kind": "database",
-      "layer": 3,
-      "detail": "Messages partitioned by channel ID plus a static time bucket, replicated (three nodes in the post's example) and read with quorum consistency.",
-      "confidence": "stated",
-      "source": {
-        "section": "Our Cassandra Troubles",
-        "evidence": "partitioned by channel and bucket, a static time window"
-      }
-    },
-    {
-      "id": "scylla",
-      "label": "ScyllaDB messages",
-      "sublabel": "C++ · no GC",
-      "kind": "database",
-      "layer": 3,
-      "detail": "Cassandra-compatible database written in C++ with a shard-per-core design and no garbage collector. Runs on local SSDs mirrored with RAID to a persistent disk.",
-      "confidence": "stated",
+      "term": "Garbage collection (GC)",
+      "plain": "Java pausing a program now and then to find and free memory it no longer uses.",
+      "example": "A long pause freezes a node mid-request.",
       "source": {
         "section": "Changing Our Architecture",
         "evidence": "Cassandra-compatible, written in C++, no garbage collector"
       }
+    },
+    {
+      "term": "p99",
+      "plain": "The time 99 of every 100 requests finish within. It tracks the slow requests people notice.",
+      "example": "A p99 of 15 ms: only 1 read in 100 takes longer.",
+      "source": {
+        "section": "Several Months Later…",
+        "evidence": "fetching historical messages had a p99 of between 40-125ms on Cassandra"
+      }
     }
   ],
-  "stages": [
-    {
-      "id": "context",
-      "kind": "context",
-      "title": "One table, partitioned by channel",
-      "narrative": "Discord moved its messages from MongoDB to Cassandra years earlier. Each message is stored in a partition keyed by its channel ID plus a fixed time window (a bucket), so a channel's recent history sits together. Every partition is copied to several nodes, and reads and writes need a quorum of them to answer.",
-      "show": [
-        "users",
-        "api",
-        "cassandra"
-      ],
-      "focus": [
-        "cassandra"
-      ],
-      "edges": [
-        {
-          "from": "users",
-          "to": "api",
-          "label": "send / read messages",
-          "style": "sync",
-          "confidence": "inferred",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Users hitting the API is implied; the client path isn't described"
-          }
-        },
-        {
-          "from": "api",
-          "to": "cassandra",
-          "label": "quorum reads/writes",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Data services were added in between, implying the API queried directly before"
-          }
+  "system": {
+    "layers": [
+      "Users",
+      "API",
+      "Data services",
+      "Storage"
+    ],
+    "components": [
+      {
+        "id": "users",
+        "label": "Discord users",
+        "sublabel": "huge servers",
+        "kind": "client",
+        "layer": 0,
+        "detail": "Servers with very large memberships send far more messages, and one announcement can send many people to the same channel at once.",
+        "source": {
+          "section": "Our Cassandra Troubles",
+          "evidence": "Servers with large memberships generate far more messages than small ones"
         }
-      ],
+      },
+      {
+        "id": "api",
+        "label": "API monolith",
+        "kind": "service",
+        "layer": 1,
+        "detail": "Discord's main API service. The data services were later placed between it and the databases.",
+        "source": {
+          "section": "Data Services Serving Data",
+          "evidence": "intermediary services that sit between our API monolith and our database clusters"
+        }
+      },
+      {
+        "id": "data_service",
+        "label": "Data services",
+        "sublabel": "Rust · gRPC",
+        "kind": "service",
+        "layer": 2,
+        "detail": "Roughly one gRPC endpoint per database query and no business logic. Their main job is request coalescing.",
+        "source": {
+          "section": "Data Services Serving Data",
+          "evidence": "one gRPC endpoint per database query, no business logic"
+        }
+      },
+      {
+        "id": "cassandra",
+        "label": "cassandra-messages",
+        "sublabel": "Cassandra · Java",
+        "kind": "database",
+        "layer": 3,
+        "detail": "Messages partitioned by channel ID plus a fixed time bucket, copied to three nodes in the post's example, read and written with quorum consistency.",
+        "source": {
+          "section": "Our Cassandra Troubles",
+          "evidence": "replicated across three nodes."
+        }
+      },
+      {
+        "id": "scylla",
+        "label": "ScyllaDB messages",
+        "sublabel": "C++ · no GC",
+        "kind": "database",
+        "layer": 3,
+        "detail": "Cassandra-compatible database written in C++ with no garbage collector and a shard-per-core design. Runs on local SSDs mirrored with RAID to a persistent disk.",
+        "source": {
+          "section": "Changing Our Architecture",
+          "evidence": "stronger workload isolation via its shard-per-core architecture"
+        }
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "setup",
+      "kind": "context",
+      "link": null,
+      "takeaway": "Every message read and write went from Discord's API straight to one Cassandra cluster.",
+      "explain": "Discord keeps its messages in a database cluster called cassandra-messages. When you open a channel, the API asks the cluster for that channel's latest messages. In 2017 the cluster had 12 nodes (servers) holding billions of messages. By early 2022 it had 177 nodes holding trillions.",
+      "figure": {
+        "type": "architecture",
+        "show": [
+          "users",
+          "api",
+          "cassandra"
+        ],
+        "focus": [
+          "api",
+          "cassandra"
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "api",
+            "label": "open a channel",
+            "confidence": "inferred",
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "The client path is implied; the post doesn't describe it"
+            }
+          },
+          {
+            "from": "api",
+            "to": "cassandra",
+            "label": "read messages",
+            "animate": true,
+            "confidence": "inferred",
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "intermediary services that sit between our API monolith and our database clusters"
+            }
+          }
+        ]
+      },
       "metrics": [
         {
-          "label": "Cassandra nodes in 2017",
+          "label": "Nodes in 2017",
           "value": "12",
           "source": {
             "section": "Our Cassandra Troubles",
-            "evidence": "In 2017, 12 Cassandra nodes storing billions of messages"
-          }
-        }
-      ],
-      "source": {
-        "section": "Our Cassandra Troubles",
-        "evidence": "Messages partitioned by channel ID and bucket, replicated, quorum consistency"
-      }
-    },
-    {
-      "id": "breaking",
-      "kind": "breaking_point",
-      "title": "177 nodes and a pager that never sleeps",
-      "narrative": "By early 2022 the cluster had 177 nodes holding trillions of messages, and on-call was paged constantly. When a huge server floods one channel, every read lands on the same partition; because reads need a quorum, those slow nodes drag down unrelated queries too. Compaction fell behind, making reads costlier still, and JVM garbage-collection pauses caused latency spikes and occasional manual reboots.",
-      "show": [
-        "users",
-        "api",
-        "cassandra"
-      ],
-      "focus": [
-        "cassandra"
-      ],
-      "edges": [
-        {
-          "from": "users",
-          "to": "api",
-          "label": "@everyone spike",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Example: a big @everyone announcement drives a traffic spike"
+            "evidence": "In 2017, we ran 12 Cassandra nodes, storing billions of messages."
           }
         },
         {
-          "from": "api",
-          "to": "cassandra",
-          "label": "same hot partition",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Our Cassandra Troubles",
-            "evidence": "Concurrent reads to one channel and bucket create a hot partition"
-          }
-        }
-      ],
-      "callouts": [
-        {
-          "on": "cassandra",
-          "kind": "problem",
-          "text": "Hot partitions"
-        },
-        {
-          "on": "cassandra",
-          "kind": "problem",
-          "text": "GC pauses"
-        },
-        {
-          "on": "cassandra",
-          "kind": "problem",
-          "text": "Compaction backlog"
-        },
-        {
-          "on": "users",
-          "kind": "note",
-          "text": "Huge servers = skew"
-        }
-      ],
-      "metrics": [
-        {
-          "label": "Cassandra nodes, early 2022",
+          "label": "Nodes, early 2022",
           "value": "177",
           "previous": "12",
           "source": {
             "section": "Our Cassandra Troubles",
-            "evidence": "Beginning of 2022: 177 nodes with trillions of messages"
+            "evidence": "At the beginning of 2022, it had 177 nodes with trillions of messages."
           }
         }
       ],
       "source": {
         "section": "Our Cassandra Troubles",
-        "evidence": "Hot partitions, compaction backlog and GC pauses made latency unpredictable"
+        "evidence": "At the beginning of 2022, it had 177 nodes with trillions of messages."
+      }
+    },
+    {
+      "id": "key",
+      "kind": "mechanism",
+      "link": "so",
+      "takeaway": "Messages are filed by channel and time window, so one channel's recent messages sit together.",
+      "explain": "Each message is stored under a key made of its channel ID and a bucket, a fixed window of time. Everything with the same key forms one partition. Each partition is copied to three nodes in the post's example. Loading a channel's latest messages reads the newest partition for that channel.",
+      "figure": {
+        "type": "layout",
+        "fields": [
+          {
+            "label": "channel_id",
+            "description": "Which channel the message was sent in. Every message in the channel shares it."
+          },
+          {
+            "label": "bucket",
+            "description": "A fixed window of time. Each new window starts a new partition for the channel."
+          }
+        ],
+        "source": {
+          "section": "Our Cassandra Troubles",
+          "evidence": "along with a bucket, which is a static time window."
+        }
+      },
+      "source": {
+        "section": "Our Cassandra Troubles",
+        "evidence": "along with a bucket, which is a static time window."
+      }
+    },
+    {
+      "id": "hot-partition",
+      "kind": "problem",
+      "link": "but",
+      "takeaway": "When a huge server floods one channel, every read hits the same partition and the same few nodes.",
+      "explain": "A big announcement can send many people into one channel at once. They all ask for the same channel and bucket, so the nodes holding that one partition get the whole rush. Discord calls this a hot partition.",
+      "figure": {
+        "type": "flow",
+        "pattern": "hot",
+        "hot": "hot",
+        "caption_note": "One copy drawn; in the post's example each partition lives on three nodes.",
+        "sources": [
+          {
+            "id": "r1",
+            "label": "Reader"
+          },
+          {
+            "id": "r2",
+            "label": "Reader"
+          },
+          {
+            "id": "r3",
+            "label": "Reader"
+          },
+          {
+            "id": "r4",
+            "label": "Reader"
+          }
+        ],
+        "targets": [
+          {
+            "id": "n1",
+            "label": "Node 1"
+          },
+          {
+            "id": "hot",
+            "label": "Hot partition node"
+          },
+          {
+            "id": "n3",
+            "label": "Node 3"
+          },
+          {
+            "id": "n4",
+            "label": "Node 4"
+          }
+        ],
+        "source": {
+          "section": "Our Cassandra Troubles",
+          "evidence": "which we refer to imaginatively as a “hot partition”."
+        }
+      },
+      "source": {
+        "section": "Our Cassandra Troubles",
+        "evidence": "which we refer to imaginatively as a “hot partition”."
+      }
+    },
+    {
+      "id": "quorum",
+      "kind": "problem",
+      "link": "so",
+      "takeaway": "Reads wait for a quorum of copies, so a busy node also slows reads of quiet channels.",
+      "explain": "Every read waits until a quorum, two of the three copies, has answered. A quiet channel can share nodes with a hot one. Its read then waits behind the rush. That is how one busy channel raised latency across the whole cluster.",
+      "figure": {
+        "type": "sequence",
+        "caption_note": "Three copies, as in the post's example; which nodes are busy is made up.",
+        "actors": [
+          {
+            "id": "api",
+            "label": "API"
+          },
+          {
+            "id": "a",
+            "label": "Node A (busy)"
+          },
+          {
+            "id": "b",
+            "label": "Node B (busy)"
+          },
+          {
+            "id": "c",
+            "label": "Node C"
+          }
+        ],
+        "messages": [
+          {
+            "from": "api",
+            "to": "a",
+            "label": "read a quiet channel",
+            "kind": "call"
+          },
+          {
+            "from": "api",
+            "to": "b",
+            "label": "read a quiet channel",
+            "kind": "call"
+          },
+          {
+            "from": "api",
+            "to": "c",
+            "label": "read a quiet channel",
+            "kind": "call"
+          },
+          {
+            "from": "c",
+            "to": "api",
+            "label": "answer 1 of 2, fast",
+            "kind": "return"
+          },
+          {
+            "from": "a",
+            "to": "a",
+            "label": "still serving the hot channel",
+            "kind": "note"
+          },
+          {
+            "from": "a",
+            "to": "api",
+            "label": "answer 2 of 2, late",
+            "kind": "return"
+          },
+          {
+            "from": "api",
+            "to": "api",
+            "label": "quiet read was slow too",
+            "kind": "note"
+          }
+        ],
+        "source": {
+          "section": "Our Cassandra Troubles",
+          "evidence": "it frequently affected latency across our entire database cluster."
+        },
+        "illustrative": true
+      },
+      "source": {
+        "section": "Our Cassandra Troubles",
+        "evidence": "Since we perform reads and writes with quorum consistency level"
+      }
+    },
+    {
+      "id": "upkeep",
+      "kind": "problem",
+      "link": "but",
+      "takeaway": "Cleanup fell behind and Java pauses froze nodes, so operators had to nurse nodes by hand.",
+      "explain": "Cassandra merges its files on disk in the background (compaction). When that fell behind, reads had more to search and got slower, so operators took nodes out of rotation to catch up, a routine they called the gossip dance. Java's garbage collection added pauses that spiked latency, and sometimes an operator had to reboot and babysit a node.",
+      "figure": {
+        "type": "sequence",
+        "actors": [
+          {
+            "id": "api",
+            "label": "API"
+          },
+          {
+            "id": "node",
+            "label": "Cassandra node"
+          },
+          {
+            "id": "ops",
+            "label": "On-call operator"
+          }
+        ],
+        "messages": [
+          {
+            "from": "api",
+            "to": "node",
+            "label": "read messages",
+            "kind": "call",
+            "confidence": "inferred",
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "intermediary services that sit between our API monolith and our database clusters"
+            }
+          },
+          {
+            "from": "node",
+            "to": "node",
+            "label": "compaction behind: more files to search",
+            "kind": "note",
+            "source": {
+              "section": "Our Cassandra Troubles",
+              "evidence": "We were prone to falling behind on compactions"
+            }
+          },
+          {
+            "from": "node",
+            "to": "node",
+            "label": "Java GC pause: node stops answering",
+            "kind": "note",
+            "source": {
+              "section": "Changing Our Architecture",
+              "evidence": "an operator would have to manually reboot and babysit the node"
+            }
+          },
+          {
+            "from": "node",
+            "to": "api",
+            "label": "late answer: latency spike",
+            "kind": "return",
+            "confidence": "inferred",
+            "source": {
+              "section": "Our Cassandra Troubles",
+              "evidence": "it frequently affected latency across our entire database cluster."
+            }
+          },
+          {
+            "from": "ops",
+            "to": "node",
+            "label": "out of rotation to compact",
+            "kind": "call",
+            "source": {
+              "section": "Our Cassandra Troubles",
+              "evidence": "an operation we called the “gossip dance”"
+            }
+          },
+          {
+            "from": "ops",
+            "to": "node",
+            "label": "reboot and babysit",
+            "kind": "call",
+            "source": {
+              "section": "Changing Our Architecture",
+              "evidence": "an operator would have to manually reboot and babysit the node"
+            }
+          }
+        ]
+      },
+      "source": {
+        "section": "Changing Our Architecture",
+        "evidence": "an operator would have to manually reboot and babysit the node"
+      }
+    },
+    {
+      "id": "data-services",
+      "kind": "change",
+      "link": "so",
+      "takeaway": "Before replacing the database, Discord put a thin Rust layer between the API and Cassandra.",
+      "explain": "These data services have roughly one endpoint per database query and no business logic. Requests are routed by channel ID with consistent hashing, a rule that always sends the same channel to the same data-service instance.",
+      "figure": {
+        "type": "architecture",
+        "show": [
+          "users",
+          "api",
+          "data_service",
+          "cassandra"
+        ],
+        "focus": [
+          "data_service"
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "api",
+            "confidence": "inferred",
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "The client path is implied; the post doesn't describe it"
+            }
+          },
+          {
+            "from": "api",
+            "to": "data_service",
+            "label": "by channel ID",
+            "animate": true,
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "For messages, this is a channel ID"
+            }
+          },
+          {
+            "from": "data_service",
+            "to": "cassandra",
+            "label": "queries",
+            "animate": true,
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "intermediary services that sit between our API monolith and our database clusters"
+            }
+          }
+        ],
+        "callouts": [
+          {
+            "on": "data_service",
+            "kind": "fix",
+            "text": "1 channel → 1 instance"
+          }
+        ]
+      },
+      "source": {
+        "section": "Data Services Serving Data",
+        "evidence": "intermediary services that sit between our API monolith and our database clusters"
       }
     },
     {
       "id": "coalescing",
-      "kind": "change",
-      "title": "A Rust layer absorbs the stampede",
-      "narrative": "Before touching the database, they put data services between the API and the clusters. When many requests for the same row arrive together, one task queries the database once and hands the answer to everyone waiting (request coalescing). Requests are routed by channel ID with consistent hashing, so all traffic for a channel lands on the same instance, which is what lets coalescing catch duplicates.",
-      "show": [
-        "users",
-        "api",
-        "data_service",
-        "cassandra"
-      ],
-      "focus": [
-        "data_service"
-      ],
-      "edges": [
-        {
-          "from": "users",
-          "to": "api",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Client path implied, not described"
+      "kind": "mechanism",
+      "link": "so",
+      "takeaway": "Because one channel always reaches one instance, duplicate requests merge into one database query.",
+      "explain": "The first request for a row starts a worker task that queries the database. Requests for the same row that arrive meanwhile subscribe to that task instead of querying again. When the answer comes back, every subscriber gets it. This is request coalescing.",
+      "figure": {
+        "type": "flow",
+        "pattern": "fan_in",
+        "sources": [
+          {
+            "id": "q1",
+            "label": "Request"
+          },
+          {
+            "id": "q2",
+            "label": "Request"
+          },
+          {
+            "id": "q3",
+            "label": "Request"
+          },
+          {
+            "id": "q4",
+            "label": "Request"
           }
+        ],
+        "via": {
+          "id": "task",
+          "label": "One worker task"
         },
-        {
-          "from": "api",
-          "to": "data_service",
-          "label": "gRPC by channel_id",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Consistent hash routing; for messages the routing key is the channel ID"
+        "targets": [
+          {
+            "id": "db",
+            "label": "Cassandra"
           }
-        },
-        {
-          "from": "data_service",
-          "to": "cassandra",
-          "label": "1 query per hot row",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "One worker task queries the database once for all subscribers"
-          }
-        }
-      ],
-      "callouts": [
-        {
-          "on": "data_service",
-          "kind": "fix",
-          "text": "Request coalescing"
-        },
-        {
-          "on": "data_service",
-          "kind": "fix",
-          "text": "Same channel → same node"
-        }
-      ],
-      "mechanism": {
-        "type": "fan_in",
-        "title": "Many readers, one database query",
-        "input": "Same row requested at once",
-        "process": "One worker task",
-        "output": "One query; shared result",
+        ],
         "source": {
           "section": "Data Services Serving Data",
-          "evidence": "One worker task queries once for all subscribers",
-          "anchor": "#data-services-serving-data"
+          "evidence": "The big feature our data services provide is request coalescing."
         }
       },
       "source": {
         "section": "Data Services Serving Data",
-        "evidence": "The big feature data services provide is request coalescing"
+        "evidence": "The big feature our data services provide is request coalescing."
       }
     },
     {
-      "id": "migration",
+      "id": "why-scylla",
       "kind": "change",
-      "title": "Dual-write, then copy trillions of messages",
-      "narrative": "By 2020 every other database had moved to ScyllaDB, a Cassandra-compatible engine in C++ with no garbage collector. For messages, they built a new ScyllaDB cluster and started writing new data to both databases. ScyllaDB's Spark migrator estimated three months, so they turned their data-service library into a Rust migrator instead. It stalled at 99.9999% on ranges full of tombstones (markers left by deletes) until those were compacted.",
-      "show": [
-        "api",
-        "data_service",
-        "migrator",
-        "cassandra",
-        "scylla"
-      ],
-      "focus": [
-        "migrator",
-        "scylla"
-      ],
-      "edges": [
-        {
-          "from": "api",
-          "to": "data_service",
-          "style": "sync",
-          "confidence": "stated",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "API monolith → data services → database clusters"
+      "link": "but",
+      "takeaway": "Cassandra itself still had to go, and by 2020 every other Discord database ran on ScyllaDB.",
+      "explain": "ScyllaDB works like Cassandra but is written in C++, with no garbage collector to pause it. Discord had moved every other database to it by 2020. Messages, the biggest cluster at nearly 200 nodes, waited until ScyllaDB made reverse queries (reading in reverse order) fast.",
+      "figure": {
+        "type": "timeline",
+        "events": [
+          {
+            "when": "2017",
+            "label": "12 Cassandra nodes",
+            "source": {
+              "section": "Our Cassandra Troubles",
+              "evidence": "In 2017, we ran 12 Cassandra nodes, storing billions of messages."
+            }
+          },
+          {
+            "when": "2020",
+            "label": "All other databases on ScyllaDB",
+            "source": {
+              "section": "Changing Our Architecture",
+              "evidence": "by 2020, we had migrated every database but one to ScyllaDB."
+            }
+          },
+          {
+            "when": "Beginning of 2022",
+            "label": "177 Cassandra nodes",
+            "source": {
+              "section": "Our Cassandra Troubles",
+              "evidence": "At the beginning of 2022, it had 177 nodes with trillions of messages."
+            }
+          },
+          {
+            "when": "May 2022",
+            "label": "Messages switch to ScyllaDB",
+            "source": {
+              "section": "Several Months Later…",
+              "evidence": "We switched our messages database over in May 2022"
+            }
           }
-        },
-        {
-          "from": "data_service",
-          "to": "cassandra",
-          "label": "write",
-          "style": "sync",
-          "confidence": "stated",
-          "source": {
-            "section": "A Very Big Migration",
-            "evidence": "Dual-write new data to both Cassandra and ScyllaDB"
+        ]
+      },
+      "source": {
+        "section": "Changing Our Architecture",
+        "evidence": "implemented performant reverse queries"
+      }
+    },
+    {
+      "id": "migrator",
+      "kind": "change",
+      "link": "but",
+      "takeaway": "The stock migrator needed three months; one built from Discord's own Rust code needed nine days.",
+      "explain": "Trillions of old messages had to move with no downtime, and fast. ScyllaDB's Spark-based migrator estimated three months. So the team extended their data-service library, the same Rust code behind the data services, into a migrator. The new estimate was nine days.",
+      "figure": {
+        "type": "bars",
+        "caption_note": "Three months drawn as 90 days.",
+        "items": [
+          {
+            "label": "Time to copy old messages",
+            "before": "three months",
+            "after": "nine days",
+            "before_n": 90,
+            "after_n": 9,
+            "unit": "days",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "an estimated time to completion: three months."
+            }
           }
-        },
-        {
-          "from": "data_service",
-          "to": "scylla",
-          "label": "dual-write",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "A Very Big Migration",
-            "evidence": "Dual-write new data to both Cassandra and ScyllaDB"
-          }
-        },
-        {
-          "from": "cassandra",
-          "to": "migrator",
-          "label": "token ranges",
-          "style": "migration",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "A Very Big Migration",
-            "evidence": "Reads token ranges from the source database"
-          }
-        },
-        {
-          "from": "migrator",
-          "to": "scylla",
-          "label": "historical data",
-          "style": "migration",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "A Very Big Migration",
-            "evidence": "Writes the token ranges into ScyllaDB"
-          }
-        }
-      ],
-      "callouts": [
-        {
-          "on": "cassandra",
-          "kind": "problem",
-          "text": "Tombstones at 99.9999%"
-        },
-        {
-          "on": "migrator",
-          "kind": "fix",
-          "text": "Reuses data-service code"
-        },
-        {
-          "on": "scylla",
-          "kind": "note",
-          "text": "Local SSD + RAID mirror"
-        }
-      ],
+        ]
+      },
       "metrics": [
         {
-          "label": "Migration estimate",
-          "value": "nine days",
-          "previous": "three months",
-          "source": {
-            "section": "A Very Big Migration",
-            "evidence": "Spark migrator: three months; Rust migrator: nine days"
-          }
-        },
-        {
-          "label": "Peak speed",
-          "value": "3.2 million messages per second",
+          "label": "Peak copy speed",
+          "value": "3.2 million per second",
           "source": {
             "section": "A Very Big Migration",
             "evidence": "up to 3.2 million messages per second"
@@ -475,65 +669,191 @@
       ],
       "source": {
         "section": "A Very Big Migration",
-        "evidence": "No downtime, trillions of messages, done quickly"
+        "evidence": "get a new estimate: nine days!"
       }
     },
     {
-      "id": "after",
-      "kind": "after",
-      "title": "May 2022: ScyllaDB becomes primary",
-      "narrative": "They checked correctness by sending a small share of reads to both databases and comparing the answers, then flipped ScyllaDB to primary and retired Cassandra. The cluster shrank to well under half the nodes while each node stores more, and tail latency for both reading history and inserting messages dropped and flattened out.",
-      "show": [
-        "users",
-        "api",
-        "data_service",
-        "scylla"
-      ],
-      "focus": [
-        "scylla"
-      ],
-      "edges": [
-        {
-          "from": "users",
-          "to": "api",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "Client path implied, not described"
+      "id": "copy",
+      "kind": "mechanism",
+      "link": "so",
+      "takeaway": "New writes went to both databases while the migrator copied old data range by range.",
+      "explain": "Each new message was written to both Cassandra and ScyllaDB. The migrator read old data in token ranges (slices of the key space), wrote them to ScyllaDB and saved its progress in SQLite. It stuck at 99.9999% on ranges full of tombstones until those were compacted. Then a small share of reads went to both databases to compare answers.",
+      "figure": {
+        "type": "sequence",
+        "actors": [
+          {
+            "id": "app",
+            "label": "Discord services"
+          },
+          {
+            "id": "cas",
+            "label": "Cassandra"
+          },
+          {
+            "id": "mig",
+            "label": "Rust migrator"
+          },
+          {
+            "id": "scy",
+            "label": "ScyllaDB"
           }
-        },
-        {
-          "from": "api",
-          "to": "data_service",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "API monolith → data services → database clusters"
+        ],
+        "messages": [
+          {
+            "from": "app",
+            "to": "cas",
+            "label": "write new message",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "We begin dual-writing new data to Cassandra and ScyllaDB"
+            }
+          },
+          {
+            "from": "app",
+            "to": "scy",
+            "label": "same write (dual write)",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "We begin dual-writing new data to Cassandra and ScyllaDB"
+            }
+          },
+          {
+            "from": "mig",
+            "to": "cas",
+            "label": "read next token range",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "Reads token ranges from the source database"
+            }
+          },
+          {
+            "from": "cas",
+            "to": "mig",
+            "label": "old messages",
+            "kind": "return",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "Reads token ranges from the source database"
+            }
+          },
+          {
+            "from": "mig",
+            "to": "scy",
+            "label": "write the range",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "Writes the token ranges into ScyllaDB"
+            }
+          },
+          {
+            "from": "mig",
+            "to": "mig",
+            "label": "save progress in SQLite",
+            "kind": "note",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "checkpoints them locally via SQLite"
+            }
+          },
+          {
+            "from": "mig",
+            "to": "mig",
+            "label": "stuck at 99.9999%: tombstones",
+            "kind": "note",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "it’s stuck at 99.9999% complete"
+            }
+          },
+          {
+            "from": "app",
+            "to": "cas",
+            "label": "sample read",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "sending a small percentage of reads to both databases"
+            }
+          },
+          {
+            "from": "app",
+            "to": "scy",
+            "label": "same read, compare answers",
+            "kind": "call",
+            "source": {
+              "section": "A Very Big Migration",
+              "evidence": "sending a small percentage of reads to both databases"
+            }
           }
-        },
-        {
-          "from": "data_service",
-          "to": "scylla",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Several Months Later…",
-            "evidence": "ScyllaDB is the primary messages database after the switch"
-          }
+        ],
+        "source": {
+          "section": "A Very Big Migration",
+          "evidence": "We begin dual-writing new data to Cassandra and ScyllaDB"
         }
-      ],
-      "callouts": [
-        {
-          "on": "scylla",
-          "kind": "fix",
-          "text": "Primary since May 2022"
-        }
-      ],
+      },
+      "source": {
+        "section": "A Very Big Migration",
+        "evidence": "it’s stuck at 99.9999% complete"
+      }
+    },
+    {
+      "id": "switch",
+      "kind": "result",
+      "link": "so",
+      "takeaway": "In May 2022 ScyllaDB took over as the messages database, behind the same data services.",
+      "explain": "The cluster went from 177 nodes to 72. Each ScyllaDB node holds more, 9 TB of disk against about 4 TB on average for a Cassandra node, so fewer nodes store the same trillions of messages. The data sits on fast local SSDs, mirrored with RAID to a persistent disk.",
+      "figure": {
+        "type": "architecture",
+        "show": [
+          "users",
+          "api",
+          "data_service",
+          "scylla"
+        ],
+        "focus": [
+          "scylla"
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "api",
+            "confidence": "inferred",
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "The client path is implied; the post doesn't describe it"
+            }
+          },
+          {
+            "from": "api",
+            "to": "data_service",
+            "animate": true,
+            "source": {
+              "section": "Data Services Serving Data",
+              "evidence": "intermediary services that sit between our API monolith and our database clusters"
+            }
+          },
+          {
+            "from": "data_service",
+            "to": "scylla",
+            "animate": true,
+            "source": {
+              "section": "Several Months Later…",
+              "evidence": "We switched our messages database over in May 2022"
+            }
+          }
+        ],
+        "callouts": [
+          {
+            "on": "scylla",
+            "kind": "fix",
+            "text": "Primary since May 2022"
+          }
+        ]
+      },
       "metrics": [
         {
           "label": "Nodes",
@@ -545,118 +865,87 @@
           }
         },
         {
-          "label": "p99, fetching history",
-          "value": "15ms",
-          "previous": "40-125ms",
-          "source": {
-            "section": "Several Months Later…",
-            "evidence": "40-125ms p99 on Cassandra, 15ms p99 on ScyllaDB"
-          }
-        },
-        {
-          "label": "p99, message insert",
-          "value": "5ms",
-          "previous": "5-70ms",
-          "source": {
-            "section": "Several Months Later…",
-            "evidence": "Insert went from 5-70ms p99 to a steady 5ms p99"
-          }
-        },
-        {
           "label": "Disk per node",
           "value": "9 TB",
           "previous": "4 TB avg",
           "source": {
             "section": "Several Months Later…",
-            "evidence": "9 TB per ScyllaDB node vs about 4 TB per Cassandra node"
+            "evidence": "Each ScyllaDB node has 9 TB of disk space"
           }
-        }
-      ],
-      "source": {
-        "section": "A Very Big Migration",
-        "evidence": "Validated by comparing sampled reads, then flipped ScyllaDB to primary"
-      }
-    },
-    {
-      "id": "world_cup",
-      "kind": "after",
-      "title": "The World Cup final as a free load test",
-      "narrative": "At the end of 2022 the World Cup final sent message volume swinging with the match: a plateau through halftime and sharp spikes right after goals. The new stack took it without drama. The weekend-long firefights of the Cassandra era are, in the post's telling, gone.",
-      "show": [
-        "users",
-        "api",
-        "data_service",
-        "scylla"
-      ],
-      "focus": [
-        "users",
-        "scylla"
-      ],
-      "edges": [
-        {
-          "from": "users",
-          "to": "api",
-          "label": "spikes after goals",
-          "style": "sync",
-          "animate": true,
-          "confidence": "inferred",
-          "source": {
-            "section": "Several Months Later…",
-            "evidence": "Message sends spiked around goals in the final"
-          }
-        },
-        {
-          "from": "api",
-          "to": "data_service",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Data Services Serving Data",
-            "evidence": "API monolith → data services → database clusters"
-          }
-        },
-        {
-          "from": "data_service",
-          "to": "scylla",
-          "style": "sync",
-          "animate": true,
-          "confidence": "stated",
-          "source": {
-            "section": "Several Months Later…",
-            "evidence": "ScyllaDB is the primary messages database after the switch"
-          }
-        }
-      ],
-      "callouts": [
-        {
-          "on": "users",
-          "kind": "note",
-          "text": "Goals → message spikes"
-        },
-        {
-          "on": "scylla",
-          "kind": "fix",
-          "text": "Stayed steady"
         }
       ],
       "source": {
         "section": "Several Months Later…",
-        "evidence": "Message sends rose sharply during the final while the database stayed stable"
+        "evidence": "We switched our messages database over in May 2022"
+      }
+    },
+    {
+      "id": "latency",
+      "kind": "result",
+      "link": "so",
+      "takeaway": "Slow requests got rare and steady: reading history fell from 40–125 ms to 15 ms at p99.",
+      "explain": "Inserting a message went from 5–70 ms to a steady 5 ms at p99. Narrow ranges matter as much as low numbers: latency no longer swings with whatever else the cluster is doing. In the 2022 World Cup final, message traffic spiked nine times with the match, and the database took it calmly.",
+      "figure": {
+        "type": "bars",
+        "items": [
+          {
+            "label": "p99, fetching history",
+            "before": "40-125ms",
+            "after": "15ms",
+            "before_n": [
+              40,
+              125
+            ],
+            "after_n": 15,
+            "unit": "ms",
+            "source": {
+              "section": "Several Months Later…",
+              "evidence": "fetching historical messages had a p99 of between 40-125ms on Cassandra"
+            }
+          },
+          {
+            "label": "p99, inserting a message",
+            "before": "5-70ms",
+            "after": "5ms",
+            "before_n": [
+              5,
+              70
+            ],
+            "after_n": 5,
+            "unit": "ms",
+            "source": {
+              "section": "Several Months Later…",
+              "evidence": "going from 5-70ms p99 on Cassandra"
+            }
+          }
+        ]
+      },
+      "metrics": [
+        {
+          "label": "World Cup final spikes",
+          "value": "9",
+          "source": {
+            "section": "Several Months Later…",
+            "evidence": "Each of the nine spikes in this graph represents an event in the match."
+          }
+        }
+      ],
+      "source": {
+        "section": "Several Months Later…",
+        "evidence": "fetching historical messages had a p99 of between 40-125ms on Cassandra"
       }
     }
   ],
   "takeaways": [
-    "A thin service in front of a struggling database can buy months: coalescing and routing reduced the pressure before any migration.",
-    "Your partition key decides where the hot spots are. Keying by channel made the busiest channels in the biggest servers the pressure points.",
-    "At this scale, garbage-collection pauses show up directly as tail latency and on-call pages.",
-    "Building the migration tool from code you already run (the data-service library) beat tuning a generic one: three months became nine days."
+    "Your partition key decides where the hot spots are. Keying by channel made the busiest channels the pressure points.",
+    "With quorum reads, one overloaded node slows every query that touches it, not just the hot one.",
+    "A thin service in front of a struggling database can buy months: routing by key and coalescing duplicate reads cut the load before any migration.",
+    "Building the migration tool from code you already run beat tuning a generic one: three months became nine days."
   ],
   "unknowns": [
-    "The table schema and the bucket size are shown only as an image in the post.",
-    "The production replication factor (three is given as an example).",
-    "Hardware and instance types beyond local SSDs, RAID and persistent disks.",
+    "The post doesn't give the bucket size, the length of each time window.",
+    "The production replication factor: three is given as an example.",
     "How dual writes handled a failure on one of the two databases.",
-    "The post mentions nine World Cup spikes but lists ten events."
+    "Hardware and instance types beyond local SSDs, RAID and persistent disks."
   ]
 }

@@ -6,7 +6,7 @@
 <title>Sharding &amp; IDs at Instagram — visual explainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
 <style>
   /* Notion-style tokens: warm paper canvas, white hairline cards, one blue action, accent hues that carry meaning. */
   :root {
@@ -19,9 +19,9 @@
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
     --ease: 200ms ease;
-    /* stage kinds: the colour of each step tells you where it sits in the story */
-    --s-context: #62aef0; --s-before: #b18164; --s-breaking_point: #f64932; --s-change: #ffb110; --s-after: #097fe8; --s-deep_dive: #02093a;
-    /* component kinds */
+    /* step kinds: the colour of each step tells you where it sits in the story */
+    --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
+    /* component kinds (architecture figures) */
     --k-client: #757575; --k-lb: #62aef0; --k-service: #097fe8; --k-worker: #ffb110;
     --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
   }
@@ -49,156 +49,79 @@
   .btn-outline { margin-left: auto; border: 1px solid var(--ink-20); border-radius: 4px; padding: 5px 10px; color: var(--ink-95); font-size: 13px; background: transparent; }
   .btn-outline:hover { background: var(--white); }
 
-  /* ---- hero: what, why it matters, and the summary in one screen ---- */
-  .hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 56px; align-items: start; padding-top: 64px; padding-bottom: 32px; }
+  /* ---- hero: the question first ---- */
+  .hero { padding-top: 72px; padding-bottom: 40px; max-width: 880px; }
   .dateline { font-size: 14px; color: var(--stone); margin: 0 0 16px; }
-  .hero h1 { font: 600 clamp(38px, 5.2vw, 60px)/1.06 var(--sans); letter-spacing: -.034em; color: var(--ink); margin: 0 0 20px; text-wrap: balance; }
+  .hero h1 { font: 600 clamp(36px, 5.2vw, 60px)/1.06 var(--sans); letter-spacing: -.034em; color: var(--ink); margin: 0 0 28px; text-wrap: balance; }
   .hl { background: var(--peach); border-radius: 9999px; padding: 0 .28em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .dek { font: 400 20px/1.55 var(--serif); color: var(--graphite); margin: 0 0 28px; max-width: 34em; text-wrap: pretty; }
+  .question { font: 400 clamp(22px, 2.6vw, 28px)/1.4 var(--serif); color: var(--ink); margin: 0 0 14px; max-width: 30em; text-wrap: pretty; }
+  .hook { font-size: 17px; line-height: 1.6; color: var(--graphite); margin: 0 0 28px; max-width: 38em; text-wrap: pretty; }
   .hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--stone); }
-  .summary { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-top: 8px; }
-  .summary h2 { font: 600 14px/1.43 var(--sans); color: var(--ink-60); margin: 0 0 4px; }
-  .summary ul { list-style: none; margin: 0; padding: 0; }
-  .summary li { position: relative; padding: 10px 0 10px 18px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
-  .summary li:first-child { border-top: 0; }
-  .summary li::before { content: ""; position: absolute; left: 2px; top: 19px; width: 6px; height: 6px; border-radius: 2px; background: var(--ink-40); }
-
-  /* outcomes: the scoreboard, painted in accent hues */
-  .outcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; padding-bottom: 32px; }
-  .outcome-card { display: flex; flex-direction: column; min-height: 156px; border-radius: 12px; padding: 20px 24px; color: var(--ink); background: var(--acc); }
-  .outcome-card:hover { text-decoration: none; }
-  .outcome-card.dark { color: #fff; }
-  .outcome-card .label { font: 500 14px/1.43 var(--sans); }
-  .outcome-card .after { font: 600 clamp(32px, 3.6vw, 44px)/1.04 var(--sans); letter-spacing: -.035em; margin-top: auto; overflow-wrap: anywhere; }
-  .outcome-card .before { font-size: 13px; margin-top: 6px; opacity: .78; }
-  .outcome-card.tradeoff .label::after { content: " (trade-off)"; opacity: .7; }
 
   /* ---- section heads ---- */
   .section { padding-top: 48px; padding-bottom: 48px; }
   .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: end; margin-bottom: 24px; }
-  .head h2 { font: 600 clamp(28px, 3.4vw, 40px)/1.1 var(--sans); letter-spacing: -.03em; color: var(--ink); margin: 0; text-wrap: balance; }
+  .head h2 { font: 600 clamp(26px, 3.2vw, 36px)/1.1 var(--sans); letter-spacing: -.03em; color: var(--ink); margin: 0; text-wrap: balance; }
   .head p { font: 400 18px/1.56 var(--serif); color: var(--graphite); margin: 0; max-width: 36em; }
-  .problem { max-width: 820px; }
-  .problem h2 { font: 600 16px/1.5 var(--sans); color: var(--ink-60); margin: 0 0 10px; }
-  .problem p { font: 400 21px/1.6 var(--serif); color: var(--ink); margin: 0; max-width: 34em; text-wrap: pretty; }
   .src { font-size: 13px; line-height: 1.45; color: var(--stone); }
   .src a { color: var(--ink-60); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 2px; }
   .src a:hover { color: var(--blue); text-decoration-color: currentColor; }
   .src q { font-family: var(--serif); font-size: 14px; color: var(--graphite); }
 
-  /* ---- the story: timeline + one figure ---- */
-  .stage-nav { list-style: none; display: grid; grid-template-columns: repeat(var(--n), minmax(120px, 1fr)); gap: 4px; margin: 0 0 12px; padding: 0; overflow-x: auto; scrollbar-width: none; }
-  .stage-nav::-webkit-scrollbar { display: none; }
-  .stage-nav button { width: 100%; height: 100%; text-align: left; appearance: none; border: 0; border-radius: 8px; background: transparent; padding: 0 12px 10px; cursor: pointer; color: var(--ink-60); font: 500 13px/1.35 var(--sans); transition: background var(--ease), color var(--ease); }
-  .stage-nav button::before { content: ""; display: block; height: 4px; border-radius: 9999px; background: var(--kc); opacity: .35; margin: 0 -12px 10px; transition: opacity var(--ease); }
-  .stage-nav button:hover { color: var(--ink); background: rgba(0,0,0,.03); }
-  .stage-nav button:hover::before { opacity: .7; }
-  .stage-nav button[aria-current="step"] { color: var(--ink); background: var(--white); box-shadow: inset 0 0 0 1px var(--line); }
-  .stage-nav button[aria-current="step"]::before { opacity: 1; }
-  .stage-nav .k { display: block; font-size: 12px; color: var(--stone); margin-bottom: 2px; }
-  .stage-nav .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* ---- words you'll need ---- */
+  .terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .term { display: flex; flex-direction: column; gap: 8px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; }
+  .term h3 { font: 600 17px/1.3 var(--sans); letter-spacing: -.01em; color: var(--ink); margin: 0; }
+  .term p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-95); }
+  .term .ex { font: 400 15px/1.5 var(--serif); color: var(--graphite); }
+  .term .src { margin-top: auto; padding-top: 6px; }
 
-  .figure { background: var(--white); border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.1); overflow: hidden; }
-  .diagram { position: relative; border-bottom: 1px solid var(--line); }
-  svg#svg { width: 100%; height: auto; display: block; max-height: 62vh; padding: 12px; }
-  .lane { fill: var(--canvas); }
-  .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); }
-  .node { transition: opacity var(--ease); cursor: pointer; }
-  .node.off { opacity: 0; pointer-events: none; }
-  .node.dim { opacity: .5; }
-  .node rect.box { fill: var(--white); stroke: var(--line-strong); stroke-width: 1; transition: fill var(--ease), stroke var(--ease); }
-  .node:hover rect.box { stroke: var(--ink-40); }
-  .node.focus rect.box { fill: var(--sky-tint); stroke: var(--blue); stroke-width: 2; }
-  .node:focus { outline: none; }
-  .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
-  .node.inferred rect.box { stroke-dasharray: 5 4; stroke: var(--ink-40); }
-  .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
-  .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
-  .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
-  .edge.async path { stroke-dasharray: 2 5; stroke-linecap: round; }
-  .edge.replication path { stroke-dasharray: 8 4; }
-  .edge.migration path { stroke: var(--saffron); stroke-width: 2.2; }
-  .edge.inferred path { stroke-dasharray: 5 4; }
-  .edge.hot path { stroke: var(--blue); stroke-width: 2; }
-  .edge .elabel { font: 500 12px/1 var(--sans); fill: var(--ink-60); }
-  .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
-  .edges, .callouts { animation: fade .25s ease; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  .dot { fill: var(--blue); }
-  .edge.migration .dot { fill: var(--saffron); }
-  .callout text { font: 600 12px/1 var(--sans); fill: var(--ink); }
-  .callout.problem rect { fill: var(--coral); }
-  .callout.fix rect { fill: var(--sky-wash); }
-  .callout.note rect { fill: var(--marigold); }
-  .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--midnight); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
-  .detail[hidden] { display: none; }
-  .detail button { float: right; margin: -4px -8px 0 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 4px; padding: 4px 8px; font: 500 12px/1 var(--sans); cursor: pointer; }
-  .detail p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
-  .detail em { color: var(--marigold); font-style: normal; }
+  /* ---- the lesson: rail + steps ---- */
+  .lesson { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
+  .rail { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; scrollbar-width: none; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail p { font: 600 12px/1 var(--sans); color: var(--stone); margin: 0 0 12px; padding-left: 14px; }
+  .rail ol { list-style: none; margin: 0; padding: 0; }
+  .rail a { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; padding: 7px 8px 7px 12px; border-left: 2px solid var(--line); color: var(--ink-60); font-size: 13px; line-height: 1.4; transition: color var(--ease), border-color var(--ease); }
+  .rail a:hover { color: var(--ink); text-decoration: none; border-left-color: var(--ink-20); }
+  .rail a[aria-current="step"] { color: var(--ink); border-left-color: var(--blue); }
+  .rail .n { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--stone); }
+  .rail a[aria-current="step"] .n { color: var(--blue); }
+  .rail .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-  .step { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; padding: 28px 32px; min-height: 236px; }
-  .step.enter { animation: fade .25s ease; }
-  .badge { display: inline-block; border-radius: 9999px; padding: 3px 10px; font: 600 12px/1.33 var(--sans); color: var(--ink); background: var(--kc); }
-  .badge.light { color: #fff; }
-  .step h3 { font: 700 24px/1.25 var(--sans); letter-spacing: -.015em; color: var(--ink); margin: 12px 0 8px; text-wrap: balance; }
-  .step-text p { margin: 0; color: var(--graphite); max-width: 62ch; }
-  .step-side { display: flex; flex-direction: column; gap: 16px; }
-  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-  .metric { background: var(--canvas); border-radius: 8px; padding: 12px 14px; }
+  .steps { list-style: none; margin: 0; padding: 0; min-width: 0; }
+  .step { padding: 48px 0 56px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
+  .step:first-child { border-top: 0; padding-top: 8px; }
+  .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: italic 400 22px/1 var(--serif); color: var(--ink); }
+  .connector::before { content: ""; width: 24px; height: 3px; border-radius: 9999px; background: var(--signal-blue); }
+  .connector.but::before { background: var(--coral); }
+  .step-meta { display: flex; align-items: center; gap: 10px; font: 500 13px/1 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; border-radius: 9999px; padding: 4px 10px; font: 600 12px/1.2 var(--sans); color: var(--ink); background: var(--kc); }
+  .pill.light { color: #fff; }
+  .step h3 { font: 600 clamp(22px, 2.4vw, 28px)/1.25 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 14px 0 10px; text-wrap: balance; }
+  .explain { margin: 0; font-size: 17px; line-height: 1.6; color: var(--graphite); max-width: 62ch; text-wrap: pretty; }
+  .step .fig-card { margin-top: 24px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
+  .metric { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
   .metric .v { font: 600 22px/1.15 var(--sans); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
-  .metric .l { font-size: 13px; line-height: 1.35; color: var(--ink-60); margin-top: 4px; }
   .metric .prev { font-size: 13px; color: var(--stone); }
-  .mechanism { background: var(--canvas); border-radius: 8px; padding: 14px; }
-  .mechanism h4 { font: 600 14px/1.43 var(--sans); margin: 0 0 10px; color: var(--ink); }
-  .fan-in-flow { display: grid; grid-template-columns: minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr); align-items: center; gap: 4px; }
-  .fan-in-box { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; font-size: 12px; line-height: 1.33; }
-  .fan-in-inputs { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
-  .fan-in-inputs i { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); display: block; }
-  .fan-in-arrow { color: var(--ink-40); text-align: center; }
-  .figure-foot { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 32px; border-top: 1px solid var(--line); background: #fbfbfa; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--stone); flex: 1; }
-  .legend span::before { content: ""; display: inline-block; width: 18px; border-top: 2px solid var(--ink-20); vertical-align: middle; margin-right: 6px; }
-  .legend .l-hot::before { border-top-color: var(--blue); }
-  .legend .l-inf::before { border-top-style: dashed; }
-  .legend .l-mig::before { border-top-color: var(--saffron); }
-  .pager { display: flex; align-items: center; gap: 4px; }
-  .pager output { font-size: 13px; color: var(--stone); min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+  .metric .l { font-size: 13px; line-height: 1.35; color: var(--ink-60); margin-top: 4px; }
+  .step > .src { margin-top: 14px; }
 
-  /* ---- comparison: a database table ---- */
-  .comparison-grid { background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .db-row { display: grid; }
-  .db-row > * { padding: 16px 18px; border-top: 1px solid var(--line); }
-  .db-row > * + * { border-left: 1px solid var(--line); }
-  .db-head > * { border-top: 0; padding-top: 10px; padding-bottom: 10px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fbfbfa; }
-  .db-name { display: flex; gap: 10px; align-items: flex-start; }
-  .db-name i { flex: none; width: 14px; height: 14px; margin-top: 4px; border-radius: 4px; background: var(--acc); }
-  .db-name h3 { font: 600 16px/1.35 var(--sans); color: var(--ink); margin: 0; }
-  .db-cell p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--graphite); }
-  .db-example { font-size: 15px; line-height: 1.5; color: var(--ink-95); }
-  .tag { display: inline-block; border-radius: 9999px; padding: 3px 10px; font: 500 13px/1.4 var(--sans); background: var(--sky-tint); color: var(--blue); }
-  .db-num b { display: block; font: 600 22px/1.15 var(--sans); letter-spacing: -.02em; color: var(--ink); }
-  .db-num span { display: block; font-size: 13px; line-height: 1.35; color: var(--stone); margin-top: 2px; }
-  .db-use { font-size: 15px; line-height: 1.5; color: var(--ink-95); }
-  .db-src { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--stone); text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 2px; }
-  .db-src:hover { color: var(--blue); }
-  .db-empty { color: var(--ink-20); }
-  .db-row .k { display: none; }
-
-  /* ---- bitfield ---- */
-  .bitfield { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
-  .bit-ruler { display: flex; justify-content: space-between; font: 500 12px/1 var(--sans); color: var(--stone); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-  .bit-cells { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; margin-bottom: 8px; }
-  .bit-cells i { height: 18px; border-radius: 2px; background: var(--acc); }
-  .bitfield-track { display: flex; gap: 2px; min-height: 112px; border-radius: 8px; overflow: hidden; }
-  .bitfield-segment { flex: var(--bits) 1 0; min-width: 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 14px; background: var(--acc); color: var(--ink); }
-  .bitfield-segment.dark { color: #fff; }
-  .bitfield-segment b { font: 700 18px/1.2 var(--sans); letter-spacing: -.011em; }
-  .bitfield-segment span { font: 500 13px/1 var(--sans); opacity: .8; }
-  .bitfield-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 32px; margin-top: 24px; }
-  .bitfield-legend article { display: flex; flex-direction: column; gap: 6px; padding-top: 16px; border-top: 3px solid var(--acc); }
-  .bitfield-legend h3 { font: 700 18px/1.3 var(--sans); margin: 0; color: var(--ink); }
-  .bitfield-legend .range { font-size: 13px; color: var(--stone); }
-  .bitfield-legend p { margin: 0; color: var(--graphite); }
+  /* ---- figure card: the renderer owns .fig, the controller owns the foot ---- */
+  .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .fig { position: relative; padding: 16px; min-width: 0; }
+  .fig > svg { display: block; width: 100%; height: auto; }
+  .fig-error { margin: 0; padding: 14px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fbfbfa; min-height: 48px; }
+  .fig-foot[hidden] { display: none; }
+  .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
+  .tag { display: inline-block; border-radius: 9999px; padding: 3px 10px; font: 500 12px/1.4 var(--sans); background: var(--sky-tint); color: var(--blue); }
+  .fig-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .fig-controls[hidden] { display: none; }
+  .fig-controls .btn { padding: 5px 10px; font-size: 13px; }
+  .fig-controls output { font-size: 13px; color: var(--stone); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  .scoreboard { max-width: 880px; }
 
   /* ---- closing ---- */
   .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
@@ -218,30 +141,21 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    .dot { display: none; }
   }
 
   @media (max-width: 900px) {
     .page { padding-left: 16px; padding-right: 16px; }
     .brand span:last-child { display: none; }
-    .hero, .head, .step { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .hero { padding-top: 40px; }
-    .dek { font-size: 18px; }
-    .stage-nav { grid-template-columns: repeat(var(--n), 132px); }
-    svg#svg { max-height: none; padding: 8px; }
-    .step { padding: 20px; min-height: 0; }
-    .figure-foot { padding: 10px 12px; }
-    .legend { display: none; }
-    .pager { margin-left: auto; }
-    .db-head { display: none !important; }
-    .comparison-grid .db-row { grid-template-columns: minmax(0, 1fr) !important; padding: 12px 0; border-top: 1px solid var(--line); }
-    .comparison-grid .db-row:nth-child(2) { border-top: 0; }
-    .db-row > * { border: 0 !important; padding: 4px 16px; }
-    .db-row .k { display: block; font-size: 12px; color: var(--stone); margin-bottom: 2px; }
-    .bitfield { padding: 16px; }
-    .bitfield-segment { min-width: 0; padding: 10px 6px; }
-    .bitfield-segment b { font-size: 13px; }
-    .bit-cells i { height: 12px; }
+    .hero { padding-top: 40px; padding-bottom: 24px; }
+    .head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .section { padding-top: 32px; padding-bottom: 32px; }
+    .lesson { grid-template-columns: minmax(0, 1fr); }
+    .rail { display: none; }
+    .step { padding: 36px 0 40px; }
+    .explain { font-size: 16px; }
+    .fig { padding: 10px; }
+    .closing { grid-template-columns: minmax(0, 1fr); }
+    .takeaways, .unknowns { padding: 24px; }
   }
 </style>
 </head>
@@ -255,360 +169,1334 @@
 <main id="main"></main>
 <footer class="page" id="ftr"></footer>
 
-<script>
-const POST = {"schema_version": "1", "visual_type": "bitfield", "post": {"title": "Sharding & IDs at Instagram", "company": "Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "published": "2012-04-17", "author": "Mike Krieger", "highlight": "IDs"}, "hook": "Instagram needed IDs that could be generated on many shards, still sort by time, and fit in 64 bits.", "tldr": ["The high-order timestamp field makes IDs naturally time-sortable.", "A logical-shard field says where the ID originated without tying it to one physical server.", "A per-shard sequence field distinguishes IDs made in the same millisecond."], "visual": {"title": "One 64-bit ID carries time, placement, and sequence", "summary": "The most-significant field preserves time order; the later fields distinguish origin and burst.", "total_bits": 64, "segments": [{"label": "Timestamp", "bits": 41, "description": "Milliseconds since a custom epoch; its high-order position keeps identifiers time-sortable.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"label": "Logical shard", "bits": 13, "description": "Identifies the logical shard responsible for the data, separating placement from a particular machine.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"label": "Sequence", "bits": 10, "description": "A per-shard auto-incrementing counter, modulo 1024, separates IDs made in the same instant.", "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}]}, "takeaways": ["Pack a sortable time field first when chronological ordering is a core access pattern.", "Use a logical placement field when physical topology may change independently of the data model.", "A small local sequence field handles short bursts without coordination across every writer."], "unknowns": ["The original canonical post did not load in this test environment; verify the historical bit allocation before publishing a production explainer.", "The post does not specify every operational detail of shard reassignment."]};
+<script>const FIGURES = {};
 
-const NODE_W = 176, NODE_H = 64;
-const H = { gapMain: 104, gapCross: 56, padX: 24, top: 104, padB: 28 };   // layers as columns (desktop)
-const V = { gapMain: 96, gapCross: 20, padX: 20, top: 52, padB: 20 };    // layers as rows (phones)
-const CH_LABEL = 6.9, CH_CALLOUT = 7.2; // approx px per char at 12px Inter
-const LANE_PAD = 14;
-const STAGE_LABEL = { context: "Context", before: "Before", breaking_point: "Breaking point", change: "The change", after: "After", deep_dive: "Deep dive" };
-const DARK_KINDS = new Set(["after", "deep_dive"]);
-// accent cast rotated through outcome cards and bitfield segments; the second value flips text to white
+// architecture: which parts exist and who calls whom. Ported from the v1 stage engine.
+// Positions come from all of post.system, once per page, so a box never moves between steps.
+(() => {
+  const NODE_W = 176, NODE_H = 64;
+  const H = { gapMain: 104, gapCross: 56, padX: 24, top: 104, padB: 28 };   // layers as columns (desktop)
+  const V = { gapMain: 96, gapCross: 20, padX: 20, top: 52, padB: 36 };    // layers as rows (phones); padB fits a callout below the last row
+  const CH_LABEL = 6.9, CH_CALLOUT = 7.2; // approx px per char at 12px Inter
+  const LANE_PAD = 14;
+  const calloutW = (text) => text.length * CH_CALLOUT + 22;
+  const CALLOUT_MAX_W = calloutW("x".repeat(32));
+  const S = '.fig[data-type="architecture"]';
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} .lane { fill: var(--canvas); }
+  ${S} .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); }
+  ${S} .node { transition: opacity var(--ease); cursor: pointer; }
+  ${S} .node.dim { opacity: .5; }
+  ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); stroke-width: 1; transition: fill var(--ease), stroke var(--ease); }
+  ${S} .node:hover rect.box { stroke: var(--ink-40); }
+  ${S} .node.focus rect.box { fill: var(--sky-tint); stroke: var(--blue); stroke-width: 2; }
+  ${S} .node:focus { outline: none; }
+  ${S} .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
+  ${S} .node.inferred rect.box { stroke-dasharray: 2 4; stroke-linecap: round; stroke: var(--ink-40); }
+  ${S} .node.inferred:not(.dim) { opacity: .7; }
+  ${S} .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
+  ${S} .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
+  ${S} .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
+  ${S} .edge.inferred path { stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+  ${S} .edge.hot path { stroke: var(--blue); stroke-width: 2; }
+  ${S} .edge .elabel { font: 500 12px/1 var(--sans); fill: var(--ink-60); }
+  ${S} .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
+  ${S} .dot { fill: var(--blue); }
+  ${S} .callout text { font: 600 12px/1 var(--sans); fill: var(--ink); }
+  ${S} .callout.problem rect { fill: var(--coral); }
+  ${S} .callout.fix rect { fill: var(--sky-wash); }
+  ${S} .callout.note rect { fill: var(--marigold); }
+  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--midnight); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
+  ${S} .detail[hidden] { display: none; }
+  ${S} .detail button { float: right; margin: -4px -8px 0 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 4px; padding: 4px 8px; font: 500 12px/1 var(--sans); cursor: pointer; }
+  ${S} .detail p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
+  ${S} .detail em { color: var(--marigold); font-style: normal; }
+  @media (prefers-reduced-motion: reduce) { ${S} .dot { display: none; } }
+  </style>`);
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const overlapArea = (r, s) => Math.max(0, Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x)) * Math.max(0, Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ---- layout: fixed position per component. "h": layers are columns; "v": layers are rows ----
+  const layout = (sys, dir) => {
+    const g = dir === "h" ? H : V;
+    const groups = sys.layers.map((_, i) => sys.components.filter((c) => c.layer === i));
+    const most = Math.max(1, ...groups.map((c) => c.length));
+    const span = (n, size) => n * size + (n - 1) * g.gapCross;
+    const crossSize = dir === "h" ? NODE_H : NODE_W, mainSize = dir === "h" ? NODE_W : NODE_H;
+    const mainTotal = sys.layers.length * mainSize + (sys.layers.length - 1) * g.gapMain;
+    // phones: never narrower than the longest callout (32 chars), nodes centred
+    const width = dir === "h" ? g.padX * 2 + mainTotal : Math.max(g.padX * 2 + span(most, NODE_W), CALLOUT_MAX_W + 8);
+    const crossStart = dir === "h" ? g.top : (width - span(most, NODE_W)) / 2;
+    const pos = Object.fromEntries(groups.flatMap((grp, li) => grp.map((c, ri) => {
+      const main = (dir === "h" ? g.padX : g.top) + li * (mainSize + g.gapMain);
+      const cross = crossStart + (span(most, crossSize) - span(grp.length, crossSize)) / 2 + ri * (crossSize + g.gapCross);
+      return [c.id, dir === "h" ? { x: main, y: cross } : { x: cross, y: main }];
+    })));
+    const height = dir === "h" ? g.top + span(most, NODE_H) + g.padB : g.top + mainTotal + g.padB;
+    const lanes = sys.layers.map((_, i) => dir === "h"
+      ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
+      : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" });
+    return { dir, width, height, pos, lanes };
+  };
+  const cache = new WeakMap();   // post → { h, v }
+  const layoutFor = (post, dir) => {
+    const c = cache.get(post) || {};
+    if (!c[dir]) { c[dir] = layout(post.system, dir); cache.set(post, c); }
+    return c[dir];
+  };
+
+  // ---- edge geometry: smooth cubic between layers, side-curve within a layer ----
+  const edgePath = (a, b, dir) => {
+    const cx = (n) => n.x + NODE_W / 2, cy = (n) => n.y + NODE_H / 2;
+    const sameLayer = dir === "h" ? a.x === b.x : a.y === b.y;
+    const vertical = (dir === "h") === sameLayer; // curve runs top↔bottom
+    if (vertical) {
+      const down = b.y > a.y, x1 = cx(a), x2 = cx(b);
+      const y1 = down ? a.y + NODE_H : a.y, y2 = down ? b.y : b.y + NODE_H, k = (y2 - y1) / 2, bow = sameLayer ? 34 : 0;
+      return `M${x1},${y1} C${x1 + bow},${y1 + k} ${x2 + bow},${y2 - k} ${x2},${y2}`;
+    }
+    const right = b.x > a.x, y1 = cy(a), y2 = cy(b);
+    const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W, k = (x2 - x1) / 2, bow = sameLayer ? 30 : 0;
+    return `M${x1},${y1} C${x1 + k},${y1 - bow} ${x2 - k},${y2 - bow} ${x2},${y2}`;
+  };
+
+  // point on a cubic bezier "M x0,y0 C x1,y1 x2,y2 x3,y3" at t
+  const bezierAt = (d, t) => {
+    const [x0, y0, x1, y1, x2, y2, x3, y3] = d.match(/-?[\d.]+/g).map(Number);
+    const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
+    return { x: a * x0 + b * x1 + c * x2 + e * x3, y: a * y0 + b * y1 + c * y2 + e * y3 };
+  };
+
+  // first spot along the curve that hits nothing and stays inside the frame; otherwise the least-bad one
+  const placeLabel = (d, text, obstacles, L) => {
+    const w = text.length * CH_LABEL + 16, h = 22;
+    const spots = [0.5, 0.36, 0.64, 0.26, 0.74].flatMap((t) => [[0, 0], [0, -15], [0, 15], [-50, 0], [50, 0], [0, -44], [0, 44]].map(([dx, dy]) => {
+      const p = bezierAt(d, t);
+      return { x: clamp(p.x - w / 2 + dx, 2, L.width - w - 2), y: clamp(p.y - h / 2 + dy, 2, L.height - h - 2), w, h };
+    }));
+    const cost = (r) => obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0);
+    return spots.find((r) => cost(r) === 0) || spots.reduce((best, r) => (cost(r) < cost(best) ? r : best));
+  };
+
+  // callouts stack upward above their component, kept inside the frame. On phones edges meet a box at its
+  // top and bottom centre, so a callout drops below the box when only the top is taken.
+  const calloutBoxes = (callouts, L, edges) => callouts.reduce((acc, c) => {
+    const k = acc.count[c.on] || 0, p = L.pos[c.on], w = calloutW(c.text);
+    const linked = (up) => edges.some((e) => {
+      const o = e.from === c.on ? e.to : e.to === c.on ? e.from : null;
+      return o && (up ? L.pos[o].y < p.y : L.pos[o].y > p.y);
+    });
+    const below = L.dir === "v" && linked(true) && !linked(false);
+    return {
+      count: { ...acc.count, [c.on]: k + 1 },
+      boxes: [...acc.boxes, { c, x: clamp(p.x + NODE_W / 2 - w / 2, 2, L.width - w - 2), y: below ? p.y + NODE_H + 6 + k * 26 : p.y - 28 - k * 26, w, h: 22 }],
+    };
+  }, { count: {}, boxes: [] }).boxes;
+
+  // ---- svg fragments; ids carry the step index so figures on one page never collide ----
+  const nodeSvg = (c, p, cls) => `
+    <g class="node ${cls}" data-id="${esc(c.id)}" transform="translate(${p.x},${p.y})" role="button" tabindex="0" aria-label="Show details for ${esc(c.label)}">
+      <rect class="box" width="${NODE_W}" height="${NODE_H}" rx="10"/>
+      <circle cx="20" cy="${NODE_H / 2}" r="5" style="fill:var(--k-${esc(c.kind)})"/>
+      <text class="label" x="34" y="${c.sublabel ? 28 : 37}">${esc(c.label)}</text>
+      ${c.sublabel ? `<text class="sub" x="34" y="47">${esc(c.sublabel)}</text>` : ""}
+    </g>`;
+
+  const edgeSvg = (e, i, d, lbl, pre) => {
+    const dots = e.animate ? [0, 0.55, 1.1].map((t) =>
+      `<circle class="dot" r="4"><animateMotion dur="1.65s" begin="${-(t + i * 0.2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join("") : "";
+    return `
+      <g class="edge ${e.confidence === "inferred" ? "inferred" : ""} ${e.animate ? "hot" : ""}">
+        <path d="${d}" marker-end="url(#${pre}arrow${e.animate ? "-hot" : ""})"/>
+        ${dots}
+        ${lbl ? `<rect class="elabel-bg" x="${lbl.x}" y="${lbl.y}" width="${lbl.w}" height="${lbl.h}" rx="${lbl.h / 2}"/>
+        <text class="elabel" x="${lbl.x + lbl.w / 2}" y="${lbl.y + 15}" text-anchor="middle">${esc(e.label)}</text>` : ""}
+      </g>`;
+  };
+
+  const edgesSvg = (edges, L, obstacles, pre) => edges.reduce((acc, e, i) => {
+    const d = edgePath(L.pos[e.from], L.pos[e.to], L.dir);
+    const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], L) : null;
+    return { svg: acc.svg + edgeSvg(e, i, d, lbl, pre), placed: lbl ? [...acc.placed, lbl] : acc.placed };
+  }, { svg: "", placed: [] }).svg;
+
+  const calloutSvg = ({ c, x, y, w, h }) => `<g class="callout ${esc(c.kind)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>
+    <text x="${x + w / 2}" y="${y + 15}" text-anchor="middle">${esc(c.text)}</text></g>`;
+
+  const defsSvg = (pre) => {
+    const marker = (id, color) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
+    return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}</defs>`;
+  };
+
+  // long labels: shrink font until the text fits inside the box
+  const fitNodeText = (svg) => svg.querySelectorAll(".node text").forEach((t) => {
+    const room = NODE_W - 34 - 10;
+    let size = parseFloat(getComputedStyle(t).fontSize);
+    while (t.getComputedTextLength() > room && size > 9) { size -= 0.5; t.style.fontSize = `${size}px`; }
+  });
+
+  FIGURES.architecture = (fig, ctx) => {
+    const sys = ctx.post.system;
+    const L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
+    const pre = `s${ctx.index}-`;
+    const show = new Set(fig.show), focus = new Set(fig.focus || []);
+    const comps = sys.components.filter((c) => show.has(c.id));
+    const edges = fig.edges || [];
+    const callouts = calloutBoxes(fig.callouts || [], L, edges);
+    const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
+    const cls = (c) => [focus.has(c.id) && "focus", focus.size && !focus.has(c.id) && "dim", c.confidence === "inferred" && "inferred"].filter(Boolean).join(" ");
+
+    const html = `<svg viewBox="0 0 ${L.width} ${L.height}" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
+      + defsSvg(pre)
+      + L.lanes.map((l, i) => `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
+        <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
+      + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
+      + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
+      + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
+      + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
+
+    let wired = null;
+    const wire = (root) => {
+      const svg = root.querySelector("svg"), detail = root.querySelector(".detail");
+      if (wired === svg) return svg;
+      wired = svg;
+      svg.pauseAnimations();   // loops start paused; the controller starts them when on screen
+      fitNodeText(svg);
+      document.fonts.ready.then(() => fitNodeText(svg));   // re-fit once the web font is in
+      let opener = null;
+      const hide = () => { detail.hidden = true; detail.innerHTML = ""; if (opener) opener.focus(); opener = null; };
+      const open = (node) => {
+        const c = comps.find((x) => x.id === node.dataset.id);
+        opener = node;
+        detail.innerHTML = `<button type="button" aria-label="Close component details">Close</button><strong>${esc(c.label)}</strong>${c.confidence === "inferred" ? " <em>(inferred)</em>" : ""}<p>${esc(c.detail || "No additional detail provided.")}</p>`;
+        detail.hidden = false;
+      };
+      svg.addEventListener("click", (ev) => { const node = ev.target.closest(".node"); if (node) open(node); });
+      svg.addEventListener("keydown", (ev) => {
+        const node = ev.target.closest(".node");
+        if (node && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); open(node); }
+        else if (ev.key === "Escape" && !detail.hidden) hide();
+      });
+      detail.addEventListener("click", (ev) => { if (ev.target.closest("button")) hide(); });
+      detail.addEventListener("keydown", (ev) => { if (ev.key === "Escape") hide(); });
+      return svg;
+    };
+
+    return {
+      html,
+      frames: 1,
+      loop: edges.some((e) => e.animate),
+      show(root) { wire(root); },
+      start(root) { wire(root).unpauseAnimations(); },
+      stop(root) { wire(root).pauseAnimations(); },
+    };
+  };
+})();
+
+// bars: numbers before vs after. One row per item, two bars on one shared scale from zero:
+// grey before, accent after. A range [lo, hi] is a capped span; zero is a 2px stub.
+// Frame 0 shows the before bars; frame 1 grows the after bars from zero (transform only).
+(() => {
+  const S = '.fig[data-type="bars"]';
+  const WIDE = { W: 800, labelW: 200 }, NARROW = { W: 440, labelW: 0 };
+  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 8, LFONT = 14, LCH = 8.4;
+  const MOVE = { duration: 500, easing: "ease-in-out" };
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} svg { margin: 0 auto; }
+  ${S} .bar.before, ${S} .swatch.before { fill: #b9b6b2; stroke: #b9b6b2; }
+  ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
+  ${S} .bar > rect { stroke: none; }
+  ${S} .bar.range > rect { fill-opacity: .6; }
+  ${S} .bar .cap { stroke-width: 2; }
+  ${S} .axis { stroke: var(--ink-40); stroke-width: 1; }
+  ${S} .item-label { font-weight: 600; fill: var(--ink); }
+  ${S} .val { font-weight: 600; fill: var(--ink-95); font-variant-numeric: tabular-nums; }
+  ${S} .val.before { fill: var(--graphite); }
+  ${S} .key { font-weight: 500; fill: var(--graphite); }
+  </style>`);
+
+  const hiOf = (n) => (Array.isArray(n) ? n[1] : n);
+  // words into lines no wider than `room`
+  const wrap = (text, room, ch) => String(text).split(" ").reduce((lines, w) => {
+    const last = lines[lines.length - 1];
+    if (last && (last + " " + w).length * ch <= room) lines[lines.length - 1] = last + " " + w;
+    else lines.push(w);
+    return lines;
+  }, []);
+
+  const layout = (fig, narrow) => {
+    const C = narrow ? NARROW : WIDE, W = C.W, x0 = narrow ? 2 : C.labelW + 16;
+    const vals = fig.items.flatMap((it) => [it.before, it.after]);
+    const valRoom = Math.max(...vals.map((v) => String(v).length * VCH)) + 10;
+    // value strings sit after the bar end; if that leaves the bars too little room, they go under each bar
+    const below = valRoom > (W - x0) * 0.45;
+    const barMax = W - x0 - (below ? 4 : valRoom);
+    const max = Math.max(...fig.items.flatMap((it) => [hiOf(it.before_n), hiOf(it.after_n)])) || 1;
+    const x = (v) => x0 + (v / max) * barMax;
+    let y = HEAD;
+    const rows = fig.items.map((it) => {
+      const lines = wrap(it.label, narrow ? W - 4 : C.labelW, LCH);
+      const top = y, barTop = narrow ? y + lines.length * LINE + 4 : y;
+      const barH = BAR + (below ? LINE : 0);
+      const bars = ["before", "after"].map((k, j) => ({ k, n: it[`${k}_n`], s: it[k], y: barTop + j * (barH + GAP) }));
+      const barsH = 2 * barH + GAP;
+      y = narrow ? barTop + barsH + ROW_GAP : top + Math.max(barsH, lines.length * LINE) + ROW_GAP;
+      return { it, lines, top, bars };
+    });
+    return { W, H: y - ROW_GAP + 8, x0, x, below, rows, narrow };
+  };
+
+  FIGURES.bars = (fig, ctx) => {
+    const { esc } = ctx, L = layout(fig, matchMedia("(max-width: 900px)").matches);
+    const { W, H, x0, x } = L, unit = fig.items[0].unit;
+    const fmt = (n) => (Array.isArray(n) ? `${n[0]} to ${n[1]}` : n);
+    const aria = `Before and after, in ${unit}: ${fig.items.map((it) => `${it.label}: ${it.before} before, ${it.after} after`).join("; ")}.`;
+
+    const barSvg = (b) => {
+      const range = Array.isArray(b.n), lo = range ? b.n[0] : 0, hi = hiOf(b.n);
+      const a = x(lo), w = Math.max(2, x(hi) - a), cls = `bar ${b.k}${range ? " range" : ""}${hi === 0 ? " zero" : ""}`;
+      const caps = range ? [a, a + w].map((cx) => `<line class="cap" x1="${cx}" y1="${b.y - 3}" x2="${cx}" y2="${b.y + BAR + 3}"/>`).join("") : "";
+      const tx = L.below ? x0 : a + w + 6, ty = L.below ? b.y + BAR + LINE - 3 : b.y + BAR / 2;
+      return `<g class="${cls}" style="transform-origin:${x0}px ${b.y}px"><title>${esc(`${b.k}: ${b.s} (${fmt(b.n)} ${unit})`)}</title>`
+        + `<rect x="${a}" y="${b.y}" width="${w}" height="${BAR}" rx="${Math.min(3, w / 2)}"/>${caps}</g>`
+        + `<text class="val ${b.k}" x="${tx}" y="${ty}" dominant-baseline="central" style="font-size:${VFONT}px">${esc(b.s)}</text>`;
+    };
+    const rowSvg = (r) => {
+      const ly = r.top + (L.narrow ? 0 : 1);
+      return `<text class="item-label" style="font-size:${LFONT}px">${r.lines.map((l, i) =>
+        `<tspan x="0" y="${ly + i * LINE}" dominant-baseline="hanging">${esc(l)}</tspan>`).join("")}</text>`
+        + r.bars.map(barSvg).join("");
+    };
+    const key = (cls, label, kx) => `<rect class="swatch ${cls}" x="${kx}" y="6" width="12" height="12" rx="2"/><text class="key" x="${kx + 18}" y="12" dominant-baseline="central" style="font-size:13px">${label}</text>`;
+    const unitText = `Scale in ${esc(unit)}, from 0`;
+    const firstBar = L.rows[0].bars[0].y, lastBar = L.rows[L.rows.length - 1].bars[1];
+
+    const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
+      + key("before", "Before", 0) + key("after", "After", 84)
+      + `<text class="key" x="${W}" y="12" text-anchor="end" dominant-baseline="central" style="font-size:13px">${unitText}</text>`
+      + `<line class="axis" x1="${x0}" y1="${firstBar - 6}" x2="${x0}" y2="${lastBar.y + BAR + 6}"/>`
+      + L.rows.map(rowSvg).join("") + `</svg>`;
+
+    let last = -1;
+    return {
+      html,
+      frames: 2,
+      show(root, frame, animate) {
+        const svg = root.querySelector("svg"), grown = frame >= 1;
+        svg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+        const bars = [...svg.querySelectorAll("g.bar.after")], vals = [...svg.querySelectorAll(".val.after")];
+        bars.forEach((g) => { g.style.transform = grown ? "none" : "scaleX(0)"; });
+        vals.forEach((t) => { t.style.opacity = grown ? 1 : 0; });
+        if (animate && (last >= 1) !== grown) {
+          const t = grown ? ["scaleX(0)", "scaleX(1)"] : ["scaleX(1)", "scaleX(0)"];
+          bars.forEach((g) => g.animate([{ transform: t[0] }, { transform: t[1] }], MOVE));
+          vals.forEach((v) => v.animate([{ opacity: grown ? 0 : 1 }, { opacity: grown ? 1 : 0 }], MOVE));
+        }
+        last = frame;
+      },
+    };
+  };
+})();
+
+// custom: the escape hatch. The validator has allowlisted the SVG (no scripts, handlers or links);
+// here it is parsed as XML, its ids are prefixed so they can't collide with other figures, and it gets
+// role="img" plus an aria-label (the step takeaway) when it has none. CSS scales it to the figure width.
+(() => {
+  FIGURES.custom = (fig, ctx) => {
+    const doc = new DOMParser().parseFromString(fig.svg, "image/svg+xml"), svg = doc.documentElement;
+    if (doc.querySelector("parsererror") || svg.localName !== "svg") throw new Error("custom svg could not be parsed");
+    const pre = ctx.index < 0 ? "sb-" : `s${ctx.index}-`;
+    svg.querySelectorAll("[id]").forEach((el) => { el.id = pre + el.id; });
+    // without a viewBox the drawing would not scale with the card
+    const w = parseFloat(svg.getAttribute("width")), h = parseFloat(svg.getAttribute("height"));
+    if (!svg.hasAttribute("viewBox") && w > 0 && h > 0) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.removeAttribute("width"); svg.removeAttribute("height");
+    // natural size, never blown up past it: cap at the drawing's own width, scale down to the card
+    const vb = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+    const nat = vb.length === 4 && vb[2] > 0 ? vb[2] : w;
+    svg.setAttribute("style", `display:block;width:100%;height:auto;margin:0 auto${nat > 0 ? `;max-width:${nat}px` : ""}`);
+    svg.setAttribute("role", "img");
+    if (!svg.getAttribute("aria-label")) svg.setAttribute("aria-label", ctx.step ? ctx.step.takeaway : "Custom figure");
+    return { html: new XMLSerializer().serializeToString(svg), frames: 1, show() {} };
+  };
+})();
+
+// flow: where load goes. Sources on the left, an optional `via` in the middle, targets on the right
+// (top to bottom on phones). It loops: dots carry the pattern. Paused (off-screen, reduced motion,
+// before start) the same dots hold still at a moment that already tells the story.
+// The "Illustration, not measured" tag belongs to the shell, not to this renderer.
+(() => {
+  const S = '.fig[data-type="flow"]';
+  const WIDE = { W: 760, boxW: 168, viaW: 200, font: 13, ch: 7.5, pad: 8 };
+  const NARROW = { W: 440, cellMax: 132, viaW: 240, font: 12, ch: 6.9, pad: 6, gapY: 52 };
+  const LINE = 16, GAP = 12, LANE_H = 24, SLOT = 15;
+  const LEG = 0.8, PASS = 0.2;   // seconds: one edge, and the hidden hop through the middle box
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} svg { margin: 0 auto; }
+  ${S} .edge { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
+  ${S} .edge.hot { stroke: var(--coral); stroke-width: 2.2; }
+  ${S} .edge.idle { stroke: var(--line-strong); }
+  ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); }
+  ${S} .node.via rect.box { fill: var(--canvas); }
+  ${S} .node text { font-weight: 500; fill: var(--ink); }
+  ${S} .node rect.box.hot { fill: var(--coral); stroke: var(--coral); }
+  ${S} .node.hot text { fill: #fff; font-weight: 600; }
+  ${S} .node.idle { opacity: .55; }
+  ${S} .lane { fill: var(--white); stroke: var(--line-strong); }
+  ${S} .hub { fill: var(--ink-40); }
+  ${S} .dot { fill: var(--blue); opacity: 0; }
+  </style>`);
+
+  // one line if it fits `room`, else two lines split at the space nearest the middle
+  const wrap = (text, room, ch) => {
+    const t = String(text);
+    if (t.length * ch <= room) return [t];
+    const spaces = [...t.matchAll(/ /g)].map((m) => m.index);
+    if (!spaces.length) return [t];
+    const at = spaces.reduce((b, i) => (Math.abs(i - t.length / 2) < Math.abs(b - t.length / 2) ? i : b));
+    return [t.slice(0, at), t.slice(at + 1)];
+  };
+
+  // ---- layout: boxes plus the anchor points edges and dots use ----
+  const layout = (fig, narrow) => {
+    const C = narrow ? NARROW : WIDE, { W, pad } = C;
+    const ns = fig.sources.length, nt = fig.targets.length;
+    const hasBox = !!fig.via || fig.pattern === "queue";          // a queue needs somewhere to wait, label or not
+    const laneH = hasBox && (fig.pattern === "queue" || fig.pattern === "fan_in") ? LANE_H : 0;
+    const cell = (n) => (narrow ? Math.min(C.cellMax, (W - 8 - (n - 1) * 6) / n) : C.boxW);
+    const lines = (items, w) => items.map((it) => wrap(it.label, w - 2 * pad, C.ch));
+    const srcLines = lines(fig.sources, cell(ns)), tgtLines = lines(fig.targets, cell(nt));
+    const viaLines = fig.via ? wrap(fig.via.label, C.viaW - 2 * pad, C.ch) : [];
+    const nodeH = Math.max(...[...srcLines, ...tgtLines].map((l) => l.length)) * LINE + 16;
+    const viaH = hasBox ? (viaLines.length ? viaLines.length * LINE + 16 : 8) + laneH : 0;
+    const node = (it, ls, x, y, w, kind) => ({ id: it.id, label: it.label, lines: ls, x, y, w, h: nodeH, kind });
+    let H, srcs, tgts, via;
+    if (narrow) {
+      const row = (items, ls, y, kind) => {
+        const w = cell(items.length), x0 = (W - (items.length * w + (items.length - 1) * 6)) / 2;
+        return items.map((it, i) => node(it, ls[i], x0 + i * (w + 6), y, w, kind));
+      };
+      const viaY = 4 + nodeH + C.gapY, tgtY = viaY + viaH + C.gapY;
+      srcs = row(fig.sources, srcLines, 4, "source");
+      tgts = row(fig.targets, tgtLines, tgtY, "target");
+      via = { x: (W - C.viaW) / 2, y: viaY, w: C.viaW, h: viaH };
+      H = tgtY + nodeH + 4;
+    } else {
+      const colH = (n) => n * nodeH + (n - 1) * GAP;
+      H = Math.max(colH(ns), colH(nt), viaH) + 16;
+      const col = (items, ls, x, kind) => items.map((it, i) => node(it, ls[i], x, (H - colH(items.length)) / 2 + i * (nodeH + GAP), C.boxW, kind));
+      srcs = col(fig.sources, srcLines, 8, "source");
+      tgts = col(fig.targets, tgtLines, W - 8 - C.boxW, "target");
+      via = { x: (W - C.viaW) / 2, y: (H - viaH) / 2, w: C.viaW, h: viaH };
+    }
+    srcs.forEach((n) => { n.out = narrow ? { x: n.x + n.w / 2, y: n.y + n.h } : { x: n.x + n.w, y: n.y + n.h / 2 }; });
+    tgts.forEach((n) => { n.in = narrow ? { x: n.x + n.w / 2, y: n.y } : { x: n.x, y: n.y + n.h / 2 }; });
+    const mid = { x: via.x + via.w / 2, y: via.y + via.h / 2 };
+    const hub = hasBox
+      ? { box: { ...via, lines: viaLines, laneH }, in: narrow ? { x: mid.x, y: via.y } : { x: via.x, y: mid.y }, out: narrow ? { x: mid.x, y: via.y + via.h } : { x: via.x + via.w, y: mid.y } }
+      : { box: null, in: mid, out: mid };
+    // waiting places: queue slots inside the box lane (front nearest the exit), or a cluster at the hub point
+    const laneY = via.y + via.h - LANE_H / 2;
+    hub.slot = (k) => (laneH ? { x: via.x + via.w - 18 - k * SLOT, y: laneY } : { x: mid.x, y: mid.y + k * 9 });
+    hub.wait = (i, m) => (laneH ? { x: mid.x + (i - (m - 1) / 2) * 9, y: laneY } : { x: mid.x + (narrow ? (i - (m - 1) / 2) * 9 : 0), y: mid.y + (narrow ? 0 : (i - (m - 1) / 2) * 9) });
+    hub.merge = laneH ? { x: mid.x, y: laneY } : mid;
+    return { C, W, H, narrow, srcs, tgts, hub };
+  };
+
+  // ---- geometry: smooth cubic along the flow direction ----
+  const curve = (p, q, narrow) => {
+    if (narrow) { const k = (q.y - p.y) / 2; return [p, { x: p.x, y: p.y + k }, { x: q.x, y: q.y - k }, q]; }
+    const k = (q.x - p.x) / 2; return [p, { x: p.x + k, y: p.y }, { x: q.x - k, y: q.y }, q];
+  };
+  const at = ([a, b, c, d], t) => {
+    const u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    return { x: w[0] * a.x + w[1] * b.x + w[2] * c.x + w[3] * d.x, y: w[0] * a.y + w[1] * b.y + w[2] * c.y + w[3] * d.y };
+  };
+  const d = ([a, b, c, e]) => `M${a.x},${a.y} C${b.x},${b.y} ${c.x},${c.y} ${e.x},${e.y}`;
+
+  // ---- dot timelines: a list of [seconds, x, y, opacity] per dot, turned into keyframes ----
+  const trip = () => {
+    const pts = [];
+    const api = {
+      pts,
+      // travel along a cubic from t0 to t1, visible
+      along(cv, t0, t1) { for (let i = 0; i <= 10; i++) { const p = at(cv, i / 10); pts.push([t0 + (t1 - t0) * i / 10, p.x, p.y, i === 0 ? 0 : 1]); } return api; },
+      // sit (or appear) at p from t0 until t1
+      hold(p, t0, t1, o = 1) { pts.push([t0, p.x, p.y, o], [t1, p.x, p.y, o]); return api; },
+      // vanish at t (hidden hop, merge, arrival)
+      fade(t) { const [, x, y] = pts[pts.length - 1]; pts.push([t, x, y, 0]); return api; },
+    };
+    return api;
+  };
+  const keyframes = (pts, T) => {
+    const tr = ([, x, y]) => `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    const first = pts[0], last = pts[pts.length - 1];
+    return [{ offset: 0, transform: tr(first), opacity: 0 },
+      ...pts.map((p) => ({ offset: Math.min(1, p[0] / T), transform: tr(p), opacity: p[3] })),
+      { offset: 1, transform: tr(last), opacity: 0 }];
+  };
+
+  // each pattern returns { T: cycle seconds, still: the paused moment, dots: [{ pts, phase, big }] }
+  const PATTERNS = {
+    stream(L, toTarget) {
+      const { srcs, tgts, hub, narrow } = L, k = toTarget.length, iv = 0.35, T = k * iv;
+      const dots = toTarget.map((j, i) => {
+        const s = srcs[i % srcs.length], t = tgts[j], a = curve(s.out, hub.in, narrow), b = curve(hub.out, t.in, narrow);
+        const tr = trip().along(a, 0, LEG);
+        if (hub.box) tr.fade(LEG + 0.01).hold(hub.out, LEG + PASS, LEG + PASS, 0);
+        tr.along(b, LEG + (hub.box ? PASS : 0), 2 * LEG + (hub.box ? PASS : 0)).fade(2 * LEG + PASS + 0.1);
+        return { pts: tr.pts, phase: (T - i * iv) % T };
+      });
+      return { T, still: 0.25, dots };
+    },
+    spread(L) { const nt = L.tgts.length; return PATTERNS.stream(L, Array.from({ length: nt * Math.ceil(6 / nt) }, (_, i) => i % nt)); },
+    hot(L, fig) { const j = Math.max(0, L.tgts.findIndex((t) => t.id === fig.hot)); return PATTERNS.stream(L, Array(6).fill(j)); },
+    fan_in(L) {
+      const { srcs, tgts, hub, narrow } = L, m = Math.max(srcs.length, 3), P = 0.25 * (m - 1) + 2 * LEG + 1.2;
+      const dots = tgts.flatMap((t, c) => {
+        const t0 = c * P, merge = t0 + 0.25 * (m - 1) + LEG + 0.4;
+        const ins = Array.from({ length: m }, (_, i) => {
+          const s = srcs[i % srcs.length], w = hub.wait(i, m), go = t0 + 0.25 * i;
+          const tr = trip().along(curve(s.out, hub.in, narrow), go, go + LEG);
+          if (hub.box) tr.fade(go + LEG + 0.01);
+          return { pts: tr.hold(w, go + LEG + 0.05, merge).fade(merge + 0.1).pts };
+        });
+        const out = trip().hold(hub.merge, merge, merge + 0.15);
+        if (hub.box) out.fade(merge + 0.2).hold(hub.out, merge + 0.25, merge + 0.25, 0);
+        out.along(curve(hub.out, t.in, narrow), merge + 0.25, merge + 0.25 + LEG).fade(merge + 0.35 + LEG);
+        return [...ins, { pts: out.pts, big: true }];
+      });
+      return { T: tgts.length * P, still: 0.25 * (m - 1) + LEG - 0.1, dots };
+    },
+    fan_out(L) {
+      const { srcs, tgts, hub, narrow } = L, P = 2 * LEG + PASS + 0.8;
+      const dots = srcs.flatMap((s, c) => {
+        const t0 = c * P, split = t0 + LEG + (hub.box ? PASS : 0);
+        const inn = trip().along(curve(s.out, hub.in, narrow), t0, t0 + LEG).fade(t0 + LEG + 0.05);
+        return [{ pts: inn.pts }, ...tgts.map((t) => ({
+          pts: trip().hold(hub.out, split, split, 0).along(curve(hub.out, t.in, narrow), split, split + LEG).fade(split + LEG + 0.1).pts }))];
+      });
+      return { T: srcs.length * P, still: LEG + PASS + LEG / 2, dots };
+    },
+    // arrivals come faster than departures, so the line in the box grows, then drains
+    queue(L) {
+      const { srcs, tgts, hub, narrow } = L, N = 6;
+      const arr = Array.from({ length: N }, (_, i) => 0.45 * i + LEG);
+      const dep = arr.reduce((acc, a, i) => [...acc, i ? Math.max(a + 0.4, acc[i - 1] + 0.95) : a + 0.6], []);
+      const dots = arr.map((a, i) => {
+        const s = srcs[i % srcs.length], t = tgts[i % tgts.length];
+        const ahead = (time) => dep.filter((x, j) => j < i && x <= time).length;   // dots ahead that have left by `time`
+        const tr = trip().along(curve(s.out, hub.in, narrow), a - LEG, a).fade(a + 0.01);
+        let k = i - ahead(a);
+        tr.hold(hub.slot(k), a + 0.1, a + 0.1);
+        dep.slice(0, i).filter((x) => x > a).forEach((x) => { tr.hold(hub.slot(k), x, x); k -= 1; tr.hold(hub.slot(k), x + 0.2, x + 0.2); });
+        tr.hold(hub.slot(0), dep[i], dep[i]).fade(dep[i] + 0.05).hold(hub.out, dep[i] + 0.1, dep[i] + 0.1, 0);
+        tr.along(curve(hub.out, t.in, narrow), dep[i] + 0.1, dep[i] + 0.1 + LEG).fade(dep[i] + 0.2 + LEG);
+        return { pts: tr.pts };
+      });
+      return { T: dep[N - 1] + LEG + 0.6, still: 3.0, dots };
+    },
+  };
+
+  const WORDS = {
+    spread: () => "requests spread evenly across the targets",
+    hot: (hot) => `every request lands on ${hot}`,
+    fan_in: () => "many requests merge into one",
+    fan_out: () => "one request splits into one per target",
+    queue: () => "requests wait in line before they are handled",
+  };
+
+  // shrink a label only when the rendered text is wider than its box
+  const fit = (svg, font) => svg.querySelectorAll(".node").forEach((g) => {
+    const t = g.querySelector("text"), room = +g.querySelector("rect.box").getAttribute("width") - 8;
+    t.style.fontSize = `${font}px`;
+    const w = Math.max(...[...t.children].map((s) => s.getComputedTextLength()));
+    if (w > room) t.style.fontSize = `${Math.max(8, font * room / w).toFixed(1)}px`;
+  });
+
+  FIGURES.flow = (fig, ctx) => {
+    const { esc } = ctx;
+    const L = layout(fig, matchMedia("(max-width: 900px)").matches);
+    const { C, W, H, srcs, tgts, hub, narrow } = L, pre = `s${ctx.index}-`;
+    const hotIdx = fig.pattern === "hot" ? Math.max(0, tgts.findIndex((t) => t.id === fig.hot)) : -1;
+    const plan = PATTERNS[fig.pattern](L, fig);
+
+    const text = (lines, cx, cy) => `<text text-anchor="middle" style="font-size:${C.font}px">${lines.map((l, i) =>
+      `<tspan x="${cx}" y="${cy + (i - (lines.length - 1) / 2) * LINE}" dominant-baseline="central">${esc(l)}</tspan>`).join("")}</text>`;
+    const nodeSvg = (n, i) => {
+      const hot = n.kind === "target" && hotIdx >= 0 && (i === hotIdx ? "hot" : "idle");
+      return `<g class="node ${n.kind} ${hot || ""}" data-id="${esc(n.id)}"><title>${esc(n.label)}</title>
+        <rect class="box ${hot === "hot" ? "hot" : ""}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="8"/>${text(n.lines, n.x + n.w / 2, n.y + n.h / 2)}</g>`;
+    };
+    const box = hub.box;
+    const viaSvg = !box ? `<circle class="hub" cx="${hub.in.x}" cy="${hub.in.y}" r="3"/>`
+      : (fig.via ? `<g class="node via" data-id="${esc(fig.via.id)}"><title>${esc(fig.via.label)}</title>
+          <rect class="box" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8"/>${text(box.lines, box.x + box.w / 2, box.y + (box.h - box.laneH) / 2)}</g>`
+        : `<rect class="lane" x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="8"/>`)
+        + (box.laneH ? `<rect class="lane" x="${box.x + 8}" y="${box.y + box.h - box.laneH + 2}" width="${box.w - 16}" height="${box.laneH - 6}" rx="${(box.laneH - 6) / 2}"/>` : "");
+    const arrow = (cls) => `marker-end="url(#${pre}arrow${cls === "hot" ? "-hot" : ""})"`;
+    const edges = srcs.map((s) => `<path class="edge" d="${d(curve(s.out, hub.in, narrow))}" ${box ? arrow() : ""}/>`).join("")
+      + tgts.map((t, i) => {
+        const cls = hotIdx < 0 ? "" : i === hotIdx ? "hot" : "idle";
+        return `<path class="edge ${cls}" d="${d(curve(hub.out, t.in, narrow))}" ${arrow(cls)}/>`;
+      }).join("");
+    const marker = (id, color, size) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${size}" markerHeight="${size}" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
+    const names = (items) => items.map((x) => x.label).join(", ");
+    const aria = `Illustration: ${names(fig.sources)} to ${fig.via ? `${fig.via.label} to ` : ""}${names(fig.targets)}; ${WORDS[fig.pattern](hotIdx >= 0 ? fig.targets[hotIdx].label : "")}.`;
+
+    const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
+      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#f64932", 5)}</defs>`
+      + edges + viaSvg + srcs.map(nodeSvg).join("") + tgts.map(nodeSvg).join("")
+      + plan.dots.map((p) => `<circle class="dot" r="${p.big ? 6 : 4}" cx="0" cy="0"/>`).join("")
+      + `</svg>`;
+
+    // animations are made once per drawn svg and held on the still moment; start plays them, stop holds them again
+    let svg = null, anims = [];
+    const hold = () => anims.forEach((a) => { a.pause(); a.currentTime = plan.still * 1000; });
+    const wire = (root) => {
+      const s = root.querySelector("svg");
+      if (s === svg) return;
+      svg = s;
+      const fitNow = () => fit(s, C.font);
+      fitNow(); document.fonts.ready.then(fitNow);   // re-measure once the web font is in
+      anims = [...s.querySelectorAll(".dot")].map((el, i) => {
+        const p = plan.dots[i], a = el.animate(keyframes(p.pts, plan.T), { duration: plan.T * 1000, iterations: Infinity, delay: -(p.phase || 0) * 1000 });
+        return a;
+      });
+      hold();
+    };
+
+    return {
+      html,
+      frames: 1,
+      loop: true,
+      show(root) { wire(root); },
+      start(root) { wire(root); anims.forEach((a) => a.play()); },
+      // paused anywhere in the cycle the frame could be empty (mid-merge, mid-split), so stop lands on the still moment
+      stop(root) { wire(root); hold(); },
+    };
+  };
+})();
+
+// layout: how a key, ID or record is built. A track of bands (one per field, high bits on the left),
+// per-bit cells above it when every field is sized in bits and the whole is ≤ 128 bits, and one row per
+// field with its position in the whole and its description. Frame k reveals fields 0..k.
+(() => {
+  const S = '.fig[data-type="layout"]';
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} .lay [data-f] { transition: opacity 500ms ease-in-out, transform 500ms ease-in-out; }
+  ${S} .lay.still [data-f] { transition: none; }
+  ${S} .lay-ruler { display: flex; justify-content: space-between; font: 500 12px/1 var(--sans); color: var(--stone); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+  ${S} .lay-cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); margin-bottom: 8px; }
+  ${S} .lay-cells i { height: 18px; border-radius: 2px; background: var(--acc); }
+  ${S} .lay-track { display: flex; gap: 2px; border-radius: 8px; overflow: hidden; }
+  ${S} .lay-band { flex: var(--w) 1 0; min-width: 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 12px; min-height: 76px; background: var(--acc); color: var(--ink); }
+  ${S} .lay-band.dark { color: #fff; }
+  ${S} .lay-band b { font: 700 16px/1.2 var(--sans); letter-spacing: -.011em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  ${S} .lay-band span { font: 500 13px/1 var(--sans); opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ${S} .lay-cells i.off, ${S} .lay-band.off { opacity: .12; }
+  ${S} .lay-fields { list-style: none; margin: 16px 0 0; padding: 0; }
+  ${S} .lay-field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 24px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+  ${S} .lay-field.off { opacity: 0; transform: translateY(8px); }
+  ${S} .lay-pos { position: relative; height: 10px; margin-top: 6px; border-radius: 9999px; background: var(--canvas); overflow: hidden; }
+  ${S} .lay-pos i { position: absolute; top: 0; bottom: 0; border-radius: 9999px; background: var(--acc); }
+  ${S} .lay-field h4 { font: 600 16px/1.3 var(--sans); color: var(--ink); margin: 0; }
+  ${S} .lay-field .range { font-size: 13px; color: var(--stone); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  ${S} .lay-field p { margin: 4px 0 0; font-size: 15px; line-height: 1.5; color: var(--graphite); }
+  @media (max-width: 900px) {
+    ${S} .lay-band { min-width: 0; padding: 10px 6px; min-height: 60px; }
+    ${S} .lay-band b { font-size: 13px; }
+    ${S} .lay-cells i { height: 12px; }
+    ${S} .lay-field { grid-template-columns: minmax(0, 1fr); }
+  }
+  </style>`);
+
+  FIGURES.layout = (fig, ctx) => {
+    const { esc } = ctx, n = fig.fields.length;
+    const sized = fig.fields.every((f) => f.size), total = sized ? fig.fields.reduce((t, f) => t + f.size, 0) : n;
+    const bits = sized && fig.fields.every((f) => f.unit === "bits") && total <= 128;
+    // offsets from the high end; unsized fields are one equal slot each
+    let hi = total;
+    const fields = fig.fields.map((f, i) => {
+      const w = sized ? f.size : 1, top = hi - 1;
+      hi -= w;
+      const [acc, dark] = ctx.accent(i);
+      return { f, i, w, top, low: hi, left: (100 * (total - top - 1)) / total, width: (100 * w) / total, acc, dark };
+    });
+    const sizeText = (f) => (f.size ? `${f.size}${f.unit ? ` ${esc(f.unit)}` : ""}` : "");
+    const rangeText = (s) => (bits ? `${s.w} bits, positions ${s.top} to ${s.low}` : sizeText(s.f));
+
+    const html = `<div class="lay" role="group" aria-label="${esc(`Layout: ${fig.fields.map((f) => `${f.label}${f.size ? ` (${f.size}${f.unit ? ` ${f.unit}` : ""})` : ""}`).join(", ")}`)}">`
+      + (bits ? `<div class="lay-ruler" aria-hidden="true"><span>Bit ${total - 1}</span><span>${total} bits</span><span>Bit 0</span></div>`
+        + `<div class="lay-cells" style="--n:${total};--gap:${total > 64 ? 1 : 2}px" aria-hidden="true">${fields.flatMap((s) =>
+          Array.from({ length: s.w }, () => `<i data-f="${s.i}" style="--acc:${s.acc}"></i>`)).join("")}</div>` : "")
+      + `<div class="lay-track" aria-hidden="true">${fields.map((s) =>
+        `<div class="lay-band${s.dark ? " dark" : ""}" data-f="${s.i}" style="--w:${s.w};--acc:${s.acc}" title="${esc(s.f.label)}"><b>${esc(s.f.label)}</b>${s.f.size ? `<span>${sizeText(s.f)}</span>` : ""}</div>`).join("")}</div>`
+      + `<ol class="lay-fields">${fields.map((s) => `<li class="lay-field" data-f="${s.i}" data-label="${esc(s.f.label)}" style="--acc:${s.acc}">
+          <div class="lay-pos" aria-hidden="true"><i style="left:${s.left}%;width:${s.width}%"></i></div>
+          <div><h4>${esc(s.f.label)}</h4>${rangeText(s) ? `<div class="range">${rangeText(s)}</div>` : ""}<p>${esc(s.f.description)}</p></div>
+        </li>`).join("")}</ol></div>`;
+
+    return {
+      html,
+      frames: n,
+      show(root, frame, animate) {
+        const lay = root.querySelector(".lay");
+        lay.classList.toggle("still", !animate);
+        lay.querySelectorAll("[data-f]").forEach((el) => el.classList.toggle("off", +el.dataset.f > frame));
+      },
+    };
+  };
+})();
+
+// sequence: what happens in order between 2–5 parties. Actors are columns with a lifeline;
+// each message is one row, so labels never share a row and cannot overlap each other.
+(() => {
+  const S = '.fig[data-type="sequence"]';
+  const WIDE = { font: 13, ch: 7.5, maxW: 820, minGap: 150, maxGap: 230, headMax: 150 };
+  const NARROW = { font: 12, ch: 6.9, w: 440, headMax: 128 };   // ch: v1 CH_LABEL (px per char at 12px Inter), scaled for 13px
+  const LINE = 16, PAD = 8, HEAD_TOP = 4, ROW_GAP = 14, MOVE = { duration: 500, easing: "ease-in-out" };
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} svg { margin: 0 auto; }
+  ${S} .actor rect { fill: var(--white); stroke: var(--line-strong); }
+  ${S} .actor text { font-weight: 600; fill: var(--ink); }
+  ${S} .lifeline { stroke: var(--ink-20); stroke-dasharray: 3 4; }
+  ${S} .msg path.line { fill: none; stroke: var(--ink-60); stroke-width: 1.6; }
+  ${S} .msg.return path.line { stroke-dasharray: 6 4; }
+  ${S} .msg.inferred path.line { stroke: var(--ink-40); stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+  ${S} .msg .lbl-bg { fill: var(--white); }
+  ${S} .msg.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
+  ${S} .msg text { font-weight: 500; fill: var(--ink-95); }
+  ${S} .msg.return text, ${S} .msg.inferred text { fill: var(--graphite); }
+  ${S} .msg.note .lbl-bg { fill: var(--marigold); }
+  ${S} .msg.note text { fill: var(--ink); }
+  ${S} .msg.note.inferred .lbl-bg { fill: #ffe3a6; stroke: var(--saffron); }
+  ${S} .dot { fill: var(--blue); }
+  </style>`);
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // one line if it fits `room`, else two lines split at the space nearest the middle
+  const wrap = (text, room, ch) => {
+    const t = String(text);
+    if (t.length * ch <= room) return [t];
+    const spaces = [...t.matchAll(/ /g)].map((m) => m.index);
+    if (!spaces.length) return [t];
+    const at = spaces.reduce((b, i) => (Math.abs(i - t.length / 2) < Math.abs(b - t.length / 2) ? i : b));
+    return [t.slice(0, at), t.slice(at + 1)];
+  };
+  const longest = (lines) => Math.max(...lines.map((l) => l.length));
+  // text block centred on cx; font shrinks only if the block would not fit the frame
+  const textSvg = (lines, cx, top, font, ch, W) => {
+    const size = Math.min(font, font * (W - 4 - 2 * PAD) / (longest(lines) * ch));
+    return `<text x="${cx}" y="${top}" text-anchor="middle" style="font-size:${size.toFixed(1)}px">${lines.map((l, i) =>
+      `<tspan x="${cx}" dy="${i ? LINE : LINE - 1}">${esc(l)}</tspan>`).join("")}</text>`;
+  };
+
+  // actor names: shrink only when the rendered text is wider than its box
+  const fitHeads = (svg, room, font) => svg.querySelectorAll(".actor text").forEach((t) => {
+    t.style.fontSize = `${font}px`;
+    const w = Math.max(...[...t.children].map((s) => s.getComputedTextLength()));
+    if (w > room) t.style.fontSize = `${Math.max(9, font * room / w).toFixed(1)}px`;
+  });
+
+  const layout = (fig, narrow) => {
+    const n = fig.actors.length, idx = Object.fromEntries(fig.actors.map((a, i) => [a.id, i]));
+    const C = narrow ? NARROW : WIDE;
+    let W, headW, gap;
+    if (narrow) {
+      W = C.w;
+      headW = Math.min(C.headMax, (W - 8 - (n - 1) * 4) / n);
+      gap = (W - headW - 8) / (n - 1);
+    } else {
+      // lanes wide enough for the longest one-lane label, within the card
+      const oneLane = fig.messages.filter((m) => Math.abs(idx[m.from] - idx[m.to]) === 1).map((m) => m.label.length * C.ch + 2 * PAD + 24);
+      gap = Math.max(C.minGap, Math.min(C.maxGap, ...oneLane));
+      headW = Math.min(C.headMax, gap - 20);
+      gap = Math.min(gap, (C.maxW - headW - 8) / (n - 1));
+      W = (n - 1) * gap + headW + 8;
+    }
+    const x = (id) => 4 + headW / 2 + idx[id] * gap;
+    const heads = fig.actors.map((a) => {
+      const lines = wrap(a.label, headW - 2 * PAD, C.ch);
+      return { a, lines, x: x(a.id) };
+    });
+    const headH = Math.max(...heads.map((h) => h.lines.length)) * LINE + 2 * PAD + 2;
+    let y = HEAD_TOP + headH + 18;
+    const rows = fig.messages.map((m, i) => {
+      const x1 = x(m.from), x2 = x(m.to), span = Math.abs(x2 - x1);
+      const lines = wrap(m.label, Math.max(span, m.kind === "note" ? gap : 0) - 2 * PAD - 8, C.ch);
+      const w = Math.min(W - 4, longest(lines) * C.ch + 2 * PAD), h = lines.length * LINE + 6;
+      const cx = Math.max(2 + w / 2, Math.min(W - 2 - w / 2, (x1 + x2) / 2));
+      const row = { m, i, x1, x2, cx, w, h, lines, top: y };
+      if (m.kind === "note") { row.w = Math.max(w, span + 24); y += h + ROW_GAP; }
+      else { row.ay = y + h + 4; y = row.ay + ROW_GAP + 4; }
+      return row;
+    });
+    return { C, W, H: y + 8, headW, headH, heads, rows };
+  };
+
+  const defsSvg = (pre, W, H, rows) => {
+    const marker = (id, color, open) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">`
+      + (open ? `<path d="M1,1 L9,5 L1,9" style="fill:none;stroke:${color};stroke-width:1.6"/>` : `<path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/>`) + `</marker>`;
+    // one reveal mask per arrow: stroke-dashoffset draws it in, dashes and head included
+    const masks = rows.filter((r) => r.m.kind !== "note").map((r) =>
+      `<mask id="${pre}m${r.i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><path class="reveal" d="M${r.x1},${r.ay} L${r.x2},${r.ay}" pathLength="1" stroke-dasharray="1 1" stroke="#fff" stroke-width="14"/></mask>`).join("");
+    return `<defs>${marker("arrow", "rgba(0,0,0,.6)")}${marker("open", "rgba(0,0,0,.6)", true)}${marker("arrow-faint", "rgba(0,0,0,.4)")}${marker("open-faint", "rgba(0,0,0,.4)", true)}${masks}</defs>`;
+  };
+
+  const msgSvg = (r, L, pre) => {
+    const { m } = r, inferred = m.confidence === "inferred";
+    const cls = ["msg", m.kind, inferred && "inferred"].filter(Boolean).join(" ");
+    const bg = (rx) => `<rect class="lbl-bg" x="${r.cx - r.w / 2}" y="${r.top}" width="${r.w}" height="${r.h}" rx="${rx}"/>`;
+    const text = textSvg(r.lines, r.cx, r.top, L.C.font, L.C.ch, L.W);
+    const title = `<title>${esc(`${m.label}${inferred ? " (inferred)" : ""}`)}</title>`;
+    if (m.kind === "note") return `<g class="${cls}" data-i="${r.i}">${title}${bg(Math.min(r.h / 2, 12))}${text}</g>`;
+    const head = `${m.kind === "async" ? "open" : "arrow"}${inferred ? "-faint" : ""}`;
+    const dir = Math.sign(r.x2 - r.x1);
+    return `<g class="${cls}" data-i="${r.i}">${title}
+      <g mask="url(#${pre}m${r.i})"><path class="line" d="M${r.x1 + dir * 2},${r.ay} L${r.x2 - dir * 1},${r.ay}" marker-end="url(#${pre}${head})"/></g>
+      ${bg(6)}${text}</g>`;
+  };
+
+  FIGURES.sequence = (fig, ctx) => {
+    const L = layout(fig, matchMedia("(max-width: 900px)").matches);
+    const pre = `s${ctx.index}-`, { C, W, H } = L;
+    const label = new Map(fig.actors.map((a) => [a.id, a.label]));
+    const aria = `Sequence: ${fig.messages.map((m, i) => m.kind === "note"
+      ? `${i + 1}. note on ${label.get(m.from)}: ${m.label}`
+      : `${i + 1}. ${label.get(m.from)} to ${label.get(m.to)} (${m.kind}): ${m.label}`).join("; ")}`;
+
+    const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
+      + defsSvg(pre, W, H, L.rows)
+      + L.heads.map((h) => `<line class="lifeline" x1="${h.x}" y1="${HEAD_TOP + L.headH}" x2="${h.x}" y2="${H - 6}"/>`).join("")
+      + L.heads.map((h) => `<g class="actor"><rect x="${h.x - L.headW / 2}" y="${HEAD_TOP}" width="${L.headW}" height="${L.headH}" rx="8"/>
+        ${textSvg(h.lines, h.x, HEAD_TOP + (L.headH - h.lines.length * LINE) / 2 - 3, C.font, C.ch, Infinity)}</g>`).join("")
+      + L.rows.map((r) => msgSvg(r, L, pre)).join("")
+      + `<circle class="dot" r="4" cx="0" cy="0" style="opacity:0"/></svg>`;
+
+    let fontsHooked = false;
+    return {
+      html,
+      frames: fig.messages.length,
+      show(root, frame, animate) {
+        const svg = root.querySelector("svg"), dot = svg.querySelector(".dot");
+        const fit = () => fitHeads(svg, L.headW - 8, C.font);
+        fit();
+        if (!fontsHooked) { fontsHooked = true; document.fonts.ready.then(fit); }   // re-measure once the web font is in
+        svg.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+        svg.querySelectorAll(".msg").forEach((g) => { g.style.opacity = +g.dataset.i <= frame ? 1 : 0; });
+        svg.querySelectorAll(".reveal").forEach((p) => { p.style.strokeDashoffset = "0px"; });
+        dot.style.opacity = 0;
+        if (!animate) return;
+        const r = L.rows[frame], g = svg.querySelector(`.msg[data-i="${frame}"]`);
+        g.animate([{ opacity: 0 }, { opacity: 1 }], MOVE);
+        if (r.m.kind === "note") return;
+        svg.querySelector(`#${pre}m${frame} .reveal`).animate([{ strokeDashoffset: "1px" }, { strokeDashoffset: "0px" }], MOVE);
+        dot.animate([
+          { transform: `translate(${r.x1}px,${r.ay}px)`, opacity: 1 },
+          { transform: `translate(${r.x2}px,${r.ay}px)`, opacity: 1, offset: 0.9 },
+          { transform: `translate(${r.x2}px,${r.ay}px)`, opacity: 0 },
+        ], MOVE);
+      },
+    };
+  };
+})();
+
+// states: phases and the moves between them (a migration, a failover). Boxes in a row (a two-column
+// snake on phones); the next-state move is a straight arrow, a move back arcs below, a skip arcs above.
+// Frame k highlights state k; with `current`, frames stop at it, so the last frame is where things are now.
+(() => {
+  const S = '.fig[data-type="states"]';
+  const WIDE = { maxW: 820, boxMax: 180, font: 13, ch: 7.5, lfont: 12, lch: 6.9 };
+  const NARROW = { W: 440, boxW: 150, font: 12, ch: 6.9, lfont: 11, lch: 6.4 };
+  const LINE = 16, LL = 14, ARC_LBL = 140, MOVE = { duration: 500, easing: "ease-in-out" };
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} svg { margin: 0 auto; }
+  ${S} .state rect.box { fill: var(--white); stroke: var(--line-strong); }
+  ${S} .state rect.hi { fill: var(--sky-tint); stroke: var(--blue); stroke-width: 2; opacity: 0; }
+  ${S} .state text { font-weight: 600; fill: var(--ink); }
+  ${S} .trans path { fill: none; stroke: var(--ink-60); stroke-width: 1.6; }
+  ${S} .trans.inferred path { stroke: var(--ink-40); stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
+  ${S} .tlbl .lbl-bg { fill: var(--white); }
+  ${S} .tlbl.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
+  ${S} .tlbl text { font-weight: 500; fill: var(--ink-95); }
+  ${S} .tlbl.inferred text { fill: var(--graphite); }
+  ${S} .state-note { margin: 10px auto 0; min-height: 1.45em; font-size: 14px; line-height: 1.45; color: var(--graphite); text-align: center; max-width: 60ch; }
+  </style>`);
+
+  // one line if it fits `room`, else two lines split at the space nearest the middle
+  const wrap = (text, room, ch) => {
+    const t = String(text);
+    if (t.length * ch <= room) return [t];
+    const spaces = [...t.matchAll(/ /g)].map((m) => m.index);
+    if (!spaces.length) return [t];
+    const at = spaces.reduce((b, i) => (Math.abs(i - t.length / 2) < Math.abs(b - t.length / 2) ? i : b));
+    return [t.slice(0, at), t.slice(at + 1)];
+  };
+  const longest = (lines) => Math.max(...lines.map((l) => l.length));
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const overlapArea = (r, s) => Math.max(0, Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x)) * Math.max(0, Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y));
+  const bez = ([a, b, c, d], t) => {
+    const u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    return { x: w[0] * a.x + w[1] * b.x + w[2] * c.x + w[3] * d.x, y: w[0] * a.y + w[1] * b.y + w[2] * c.y + w[3] * d.y };
+  };
+  const cubicD = ([a, b, c, d]) => `M${a.x},${a.y} C${b.x},${b.y} ${c.x},${c.y} ${d.x},${d.y}`;
+
+  // first spot along the curve that hits nothing; otherwise the least-bad one. Always inside the frame.
+  const placeLabel = (cv, lbl, obstacles, W, H) => {
+    const spots = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].flatMap((t) => [[0, 0], [0, -24], [0, 24], [-44, 0], [44, 0], [0, -48], [0, 48]].map(([dx, dy]) => {
+      const p = bez(cv, t);
+      return { x: clamp(p.x - lbl.w / 2 + dx, 2, W - lbl.w - 2), y: clamp(p.y - lbl.h / 2 + dy, 2, H - lbl.h - 2) };
+    }));
+    const cost = (s) => obstacles.reduce((sum, o) => sum + overlapArea({ ...s, w: lbl.w, h: lbl.h }, o), 0);
+    return spots.find((s) => cost(s) === 0) || spots.reduce((b, s) => (cost(s) < cost(b) ? s : b));
+  };
+
+  const layout = (fig, narrow) => {
+    const C = narrow ? NARROW : WIDE, n = fig.states.length;
+    const idx = Object.fromEntries(fig.states.map((s, i) => [s.id, i]));
+    // the first i → i+1 move is the straight arrow; every other move is an arc
+    const seen = new Set();
+    const trans = fig.transitions.map((t, i) => {
+      const a = idx[t.from], b = idx[t.to], fwd = b === a + 1 && !seen.has(a);
+      if (fwd) seen.add(a);
+      return { t, i, a, b, kind: fwd ? "fwd" : b <= a ? "back" : "skip" };
+    });
+    const arcs = trans.filter((r) => r.kind !== "fwd");
+    const lblBox = (text, room) => {
+      const lines = wrap(text, room, C.lch);
+      return { lines, w: Math.min(room + 8, longest(lines) * C.lch + 14), h: lines.length * LL + 6 };
+    };
+
+    // one row of up to 4 (wide); otherwise a snake grid, 3 columns wide or 2 on phones
+    const cols = narrow ? 2 : n <= 4 ? n : 3, rows = Math.ceil(n / cols);
+    const gap = narrow ? C.W - 8 - 2 * C.boxW : 110, boxW = narrow ? C.boxW : Math.min(C.boxMax, (C.maxW - 8 - (cols - 1) * gap) / cols);
+    const W = cols * boxW + (cols - 1) * gap + 8;
+    const lines = fig.states.map((s) => wrap(s.label, boxW - 16, C.ch));
+    const BH = Math.max(...lines.map((l) => l.length)) * LINE + 20;
+    const pos = (i) => { const r = Math.floor(i / cols), k = i % cols, c = r % 2 ? cols - 1 - k : k; return { r, c, x: 4 + c * (boxW + gap) }; };
+    const fwdH = Math.max(0, ...trans.filter((r) => r.kind === "fwd" && pos(r.a).r === pos(r.b).r).map((r) => lblBox(r.t.label, gap - 12).h));
+    const fwdTop = Math.max(8, fwdH - BH / 2 + 10);
+    if (rows > 1) {
+      // room for arcs only where they run: between rows, or under the last row
+      const lastRow = (r) => pos(r.a).r === rows - 1 && pos(r.b).r === rows - 1;
+      const rowGap = 60 + (arcs.some((r) => !lastRow(r)) ? 44 : 0), rowY = (r) => fwdTop + r * (BH + rowGap);
+      return finish({ C, W, H: rowY(rows - 1) + BH + (arcs.some(lastRow) ? 64 : 8), boxW, BH, gap, lines, pos, rowY, trans, lblBox, grid: true });
+    }
+    // one row: arcs nest, shorter spans closer to the row, so each apex label gets its own height
+    const level = (kind) => arcs.filter((r) => r.kind === kind).sort((p, q) => Math.abs(p.b - p.a) - Math.abs(q.b - q.a)).forEach((r, k) => { r.level = k; });
+    level("back"); level("skip");
+    const depth = (k) => 34 + k * 44;
+    const deepest = (kind) => Math.max(-1, ...arcs.filter((r) => r.kind === kind).map((r) => r.level));
+    const top = Math.max(fwdTop, deepest("skip") >= 0 ? depth(deepest("skip")) + 24 : 0);
+    const H = top + BH + (deepest("back") >= 0 ? depth(deepest("back")) + 24 : 8);
+    return finish({ C, W, H, boxW, BH, gap, lines, pos, rowY: () => top, trans, lblBox, depth });
+  };
+
+  // geometry for boxes, arrows, arcs and their labels
+  const finish = (L) => {
+    const { W, H, boxW, BH, gap, pos, rowY, trans, lblBox, grid } = L;
+    const boxes = L.lines.map((lines, i) => { const p = pos(i), y = rowY(p.r); return { ...p, y, w: boxW, h: BH, lines, cx: p.x + boxW / 2, cy: y + BH / 2 }; });
+    const obstacles = boxes.map((b) => ({ x: b.x - 2, y: b.y - 2, w: b.w + 4, h: b.h + 4 }));
+    const off = Math.min(24, boxW / 4);
+    trans.filter((r) => r.kind === "fwd").forEach((r) => {
+      const A = boxes[r.a], B = boxes[r.b];
+      if (A.y === B.y) {                     // same row: straight across the gap, label above the arrow
+        const dir = Math.sign(B.x - A.x), x1 = dir > 0 ? A.x + A.w : A.x, x2 = dir > 0 ? B.x : B.x + B.w;
+        const lb = lblBox(r.t.label, gap - 12);
+        r.d = `M${x1 + dir * 2},${A.cy} L${x2 - dir * 3},${A.cy}`;
+        r.lbl = { ...lb, x: (x1 + x2) / 2 - lb.w / 2, y: A.cy - 5 - lb.h };
+      } else {                               // grid: down to the next row, label beside the arrow, toward the middle
+        const lb = lblBox(r.t.label, W / 2 - 24), mid = (A.y + A.h + B.y) / 2;
+        r.d = `M${A.cx},${A.y + A.h + 2} L${B.cx},${B.y - 3}`;
+        r.lbl = { ...lb, x: A.c ? A.cx - 10 - lb.w : A.cx + 10, y: mid - lb.h / 2 };
+      }
+      obstacles.push(r.lbl);
+    });
+    trans.filter((r) => r.kind !== "fwd").forEach((r) => {
+      const A = boxes[r.a], B = boxes[r.b], s = r.kind === "back" ? -1 : 1;
+      let cv;
+      if (A.y === B.y) {                     // same row: back arcs dip below, skips rise above (grid: always below)
+        const below = r.kind === "back" || grid, dep = grid ? 34 : L.depth(r.level), k = (below ? 1 : -1) * dep * 4 / 3;
+        const y = below ? A.y + A.h : A.y, x1 = A.cx + s * off, x2 = B.cx - s * off;
+        cv = [{ x: x1, y }, { x: x1, y: y + k }, { x: x2, y: y + k }, { x: x2, y }];
+      } else {                               // grid, across rows: leave beside the straight arrows
+        const down = B.y > A.y, p = { x: A.cx + s * off, y: down ? A.y + A.h : A.y }, q = { x: B.cx + s * off, y: down ? B.y : B.y + B.h };
+        const k = (q.y - p.y) / 2;
+        cv = [p, { x: p.x, y: p.y + k }, { x: q.x, y: q.y - k }, q];
+      }
+      r.d = cubicD(cv);
+      const lb = lblBox(r.t.label, ARC_LBL);
+      r.lbl = { ...lb, ...placeLabel(cv, lb, obstacles, W, H) };
+      obstacles.push(r.lbl);
+    });
+    return { ...L, boxes };
+  };
+
+  const textSvg = (lines, cx, cy, font, lh) => `<text text-anchor="middle" style="font-size:${font}px">${lines.map((l, i) =>
+    `<tspan x="${cx}" y="${cy + (i - (lines.length - 1) / 2) * lh}" dominant-baseline="central">${l}</tspan>`).join("")}</text>`;
+
+  // shrink text only when the rendered line is wider than its box
+  const fit = (svg, sel, font, pad) => svg.querySelectorAll(sel).forEach((g) => {
+    const t = g.querySelector("text"), room = +g.querySelector("rect").getAttribute("width") - pad;
+    t.style.fontSize = `${font}px`;
+    const w = Math.max(...[...t.children].map((s) => s.getComputedTextLength()));
+    if (w > room) t.style.fontSize = `${Math.max(8, font * room / w).toFixed(1)}px`;
+  });
+
+  FIGURES.states = (fig, ctx) => {
+    const { esc } = ctx, pre = `s${ctx.index}-`;
+    const L = layout(fig, matchMedia("(max-width: 900px)").matches);
+    const { C, W, H, boxes } = L;
+    const label = (id) => fig.states.find((s) => s.id === id).label;
+    const hasNotes = fig.states.some((s) => s.note);
+    const aria = `States: ${fig.states.map((s) => s.label).join(", ")}. Moves: ${fig.transitions.map((t) =>
+      `${label(t.from)} to ${label(t.to)}, ${t.label}${t.confidence === "inferred" ? " (inferred)" : ""}`).join("; ")}.${fig.current ? ` Now: ${label(fig.current)}.` : ""}`;
+
+    const marker = (id, color) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
+    const transSvg = (r) => {
+      const inferred = r.t.confidence === "inferred", lb = r.lbl;
+      return `<g class="trans ${r.kind}${inferred ? " inferred" : ""}"><title>${esc(`${label(r.t.from)} to ${label(r.t.to)}: ${r.t.label}${inferred ? " (inferred)" : ""}`)}</title>
+        <path d="${r.d}" marker-end="url(#${pre}arrow${inferred ? "-faint" : ""})"/></g>`;
+    };
+    const lblSvg = (r) => `<g class="tlbl${r.t.confidence === "inferred" ? " inferred" : ""}"><rect class="lbl-bg" x="${r.lbl.x}" y="${r.lbl.y}" width="${r.lbl.w}" height="${r.lbl.h}" rx="6"/>
+      ${textSvg(r.lbl.lines.map(esc), r.lbl.x + r.lbl.w / 2, r.lbl.y + r.lbl.h / 2, C.lfont, LL)}</g>`;
+    const stateSvg = (b, i) => `<g class="state" data-id="${esc(fig.states[i].id)}" data-i="${i}"><title>${esc(fig.states[i].label)}</title>
+      <rect class="box" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12"/><rect class="hi" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12"/>
+      ${textSvg(b.lines.map(esc), b.cx, b.cy, C.font, LINE)}</g>`;
+
+    const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
+      + `<defs>${marker("arrow", "rgba(0,0,0,.6)")}${marker("arrow-faint", "rgba(0,0,0,.4)")}</defs>`
+      + L.trans.map(transSvg).join("") + boxes.map(stateSvg).join("") + L.trans.map(lblSvg).join("")
+      + `</svg>${hasNotes ? `<p class="state-note" aria-live="polite"></p>` : ""}`;
+
+    let svg = null, last = -1;
+    const wire = (root) => {
+      const s = root.querySelector("svg");
+      if (s === svg) return s;
+      svg = s; last = -1;
+      const fitNow = () => { fit(s, ".state", C.font, 12); fit(s, ".tlbl", C.lfont, 6); };
+      fitNow(); document.fonts.ready.then(fitNow);   // re-measure once the web font is in
+      return s;
+    };
+
+    return {
+      html,
+      frames: fig.current ? fig.states.findIndex((s) => s.id === fig.current) + 1 : fig.states.length,
+      show(root, frame, animate) {
+        const s = wire(root), his = [...s.querySelectorAll(".state")];
+        root.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+        his.forEach((g, i) => { g.classList.toggle("on", i === frame); g.querySelector(".hi").style.opacity = i === frame ? 1 : 0; });
+        const note = root.querySelector(".state-note");
+        if (note) note.textContent = fig.states[frame].note || "";
+        if (animate && last !== frame) {
+          his[frame].querySelector(".hi").animate([{ opacity: 0 }, { opacity: 1 }], MOVE);
+          if (last >= 0) his[last].querySelector(".hi").animate([{ opacity: 1 }, { opacity: 0 }], MOVE);
+          if (note) note.animate([{ opacity: 0 }, { opacity: 1 }], MOVE);
+        }
+        last = frame;
+      },
+    };
+  };
+})();
+
+// table: options and trade-offs as a Notion-style database. One row per option, its source under
+// the first cell; below 900px every row becomes a card with the column names as labels.
+(() => {
+  const S = '.fig[data-type="table"]';
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} .tbl-row { display: grid; grid-template-columns: var(--cols); }
+  ${S} .tbl-row > * { padding: 14px 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--graphite); overflow-wrap: anywhere; }
+  ${S} .tbl-row > * + * { border-left: 1px solid var(--line); }
+  ${S} .tbl-row > :first-child { font-weight: 600; color: var(--ink); }
+  ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fbfbfa; }
+  ${S} .tbl-head > :first-child { font-weight: 500; color: var(--stone); }
+  ${S} .tbl-row .src { margin-top: 6px; font-weight: 400; }
+  ${S} .tbl-row .k { display: none; }
+  @media (max-width: 900px) {
+    ${S} .tbl-head { display: none; }
+    ${S} .tbl-row { grid-template-columns: minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--line); }
+    ${S} .tbl-row:nth-child(2) { border-top: 0; }
+    ${S} .tbl-row > * { border: 0 !important; padding: 4px 6px; }
+    ${S} .tbl-row .k { display: block; font: 500 12px/1.4 var(--sans); color: var(--stone); margin-bottom: 2px; }
+  }
+  </style>`);
+
+  FIGURES.table = (fig, ctx) => {
+    const { esc } = ctx, n = fig.columns.length;
+    const cols = `minmax(0, 1fr) repeat(${n - 1}, minmax(0, 1.3fr))`;
+    const html = `<div class="tbl" role="table" style="--cols:${cols}">`
+      + `<div class="tbl-row tbl-head" role="row">${fig.columns.map((c) => `<div role="columnheader">${esc(c)}</div>`).join("")}</div>`
+      + fig.rows.map((r) => `<div class="tbl-row" role="row">${r.cells.map((c, j) =>
+        `<div role="cell"><span class="k" aria-hidden="true">${esc(fig.columns[j])}</span>${esc(c)}${j === 0 ? ctx.srcHtml(r.source) : ""}</div>`).join("")}</div>`).join("")
+      + `</div>`;
+    return { html, frames: 1, show() {} };
+  };
+})();
+
+// timeline: events across weeks or years, in the post's order and words. Wide: an axis with a dot per
+// event, `when` above and `label` below, one equal column each (text wraps inside its column, so labels
+// cannot overlap). The axis sits in the middle grid row under every column. Below 900px: a vertical list.
+(() => {
+  const S = '.fig[data-type="timeline"]';
+
+  document.head.insertAdjacentHTML("beforeend", `<style>
+  ${S} .tl { list-style: none; margin: 0; padding: 8px 0 4px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); grid-template-rows: auto 22px auto; column-gap: 10px; position: relative; }
+  ${S} .tl::before { content: ""; grid-row: 2; grid-column: 1 / -1; align-self: center; height: 2px; background: var(--ink-20); border-radius: 9999px; }
+  ${S} .tl-ev { grid-row: 1 / 4; display: grid; grid-template-rows: subgrid; text-align: center; overflow-wrap: anywhere; }
+  ${S} .tl-when { align-self: end; padding-bottom: 6px; font: 600 14px/1.3 var(--sans); color: var(--ink); font-variant-numeric: tabular-nums; }
+  ${S} .tl-dot { place-self: center; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px var(--white); }
+  ${S} .tl-label { padding-top: 6px; font-size: 14px; line-height: 1.4; color: var(--graphite); }
+  @media (max-width: 900px) {
+    ${S} .tl { display: block; padding: 4px 0; }
+    ${S} .tl::before { content: none; }
+    ${S} .tl-ev { display: grid; grid-template-columns: 12px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; text-align: left; position: relative; padding-bottom: 14px; }
+    ${S} .tl-ev:not(:last-child)::before { content: ""; position: absolute; left: 5px; top: 12px; bottom: -2px; width: 2px; background: var(--ink-20); }
+    ${S} .tl-dot { grid-row: 1; grid-column: 1; place-self: start; margin-top: 4px; position: relative; }
+    ${S} .tl-when { grid-row: 1; grid-column: 2; padding: 0; }
+    ${S} .tl-label { grid-row: 2; grid-column: 2; padding: 2px 0 0; }
+  }
+  </style>`);
+
+  FIGURES.timeline = (fig, ctx) => {
+    const { esc } = ctx;
+    const html = `<ol class="tl" style="--n:${fig.events.length}">${fig.events.map((e, i) =>
+      `<li class="tl-ev" style="grid-column:${i + 1}" title="${esc(`Source: ${e.source.section}, “${e.source.evidence}”`)}"><span class="tl-when">${esc(e.when)}</span><span class="tl-dot" aria-hidden="true"></span><span class="tl-label">${esc(e.label)}</span></li>`).join("")}</ol>`;
+    return { html, frames: 1, show() {} };
+  };
+})();
+</script>
+<script>
+const POST = {"schema_version": "2", "post": {"title": "Sharding & IDs at Instagram", "company": "Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "published": "2012-04-17", "author": "Mike Krieger", "highlight": "IDs"}, "question": "How can many separate databases each make new IDs on their own, and still have the IDs sort by time?", "hook": "Instagram packs three things into every 64-bit ID: when it was made, which shard made it, and a counter for IDs made in the same millisecond.", "terms": [{"term": "Shard", "plain": "One slice of the data. Each shard holds part of the rows and makes its own new IDs.", "example": "Shard 7 holds its own share of the rows, and makes IDs only for them.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"term": "Logical shard", "plain": "A numbered slice of data that is not tied to one particular machine.", "example": "The ID says “shard 7”, not “server B”.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"term": "Bit", "plain": "One binary digit. A 64-bit ID is a whole number written with 64 of them, highest first.", "example": "41 bits can count about 2.2 trillion milliseconds.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"term": "Epoch", "plain": "The moment a clock starts counting from.", "example": "The time field counts milliseconds since Instagram's own chosen start date.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}], "steps": [{"id": "needs", "kind": "context", "link": null, "takeaway": "Every ID must be made on any shard, sort by time, stay unique, and fit in 64 bits.", "explain": "Instagram splits its data across many shards, and each shard has to hand out new IDs by itself. The IDs should sort by time, so the newest items can be found by sorting IDs. Each need is met by one part of the ID.", "figure": {"type": "table", "columns": ["Need", "Part of the ID that meets it"], "rows": [{"cells": ["Sort by time", "A 41-bit timestamp, placed first"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"cells": ["Made on any shard", "A 13-bit logical shard ID"], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"cells": ["Unique within one millisecond", "A 10-bit counter that wraps at 1024"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, {"cells": ["Fit in 64 bits", "41 + 13 + 10 = 64 bits"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "layout", "kind": "mechanism", "link": "so", "takeaway": "Each 64-bit ID packs three fields: 41 bits of time, 13 bits of shard, 10 bits of counter.", "explain": "Read the ID from its highest bit to its lowest. First comes the time it was made, in milliseconds since a custom epoch. Then the logical shard that made it. Last, a counter. Each field has a fixed place, so simple bit math can pull the time or the shard back out of any ID.", "figure": {"type": "layout", "total": 64, "fields": [{"label": "Timestamp", "size": 41, "unit": "bits", "description": "Milliseconds since a custom epoch. Being highest, it decides the sort order."}, {"label": "Shard ID", "size": 13, "unit": "bits", "description": "Which logical shard made the ID, not which machine it runs on."}, {"label": "Sequence", "size": 10, "unit": "bits", "description": "A per-shard counter, modulo 1024, that separates IDs made in the same millisecond."}], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "sortable", "kind": "mechanism", "link": "so", "takeaway": "Time fills the highest bits, so an ID made in a later millisecond is always the bigger number.", "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them.", "figure": {"type": "table", "illustrative": true, "caption_note": "Made-up values; only the order of the fields comes from the post.", "columns": ["Sorted position", "Time field (ms)", "Shard field", "Counter field"], "rows": [{"cells": ["1st", "5,000", "8,000", "900"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"cells": ["2nd: same time and shard, so the counter decides", "5,000", "8,000", "901"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, {"cells": ["3rd: later time wins, even from a smaller shard number", "5,001", "3", "0"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "logical-shards", "kind": "mechanism", "link": "but", "takeaway": "The shard field names a logical shard, not a server, so data can move between machines.", "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). Each logical shard is a slice of data that lives on some database server, and one server can hold several. The ID records the slice, not the machine. So a slice can move to another server and every ID it already made still names the right slice.", "figure": {"type": "flow", "pattern": "spread", "caption_note": "Which shard sits on which server is made up.", "sources": [{"id": "s1", "label": "Logical shard 1"}, {"id": "s2", "label": "Logical shard 2"}, {"id": "s3", "label": "Logical shard 3"}, {"id": "s4", "label": "Logical shard 4"}], "targets": [{"id": "a", "label": "Database server A"}, {"id": "b", "label": "Database server B"}], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"id": "sequence", "kind": "mechanism", "link": "but", "takeaway": "Two IDs from one shard in the same millisecond would clash, so a per-shard counter breaks the tie.", "explain": "Time and shard bits alone can repeat: one shard can save two rows in the same millisecond. The last 10 bits hold the shard's own counter, which goes up by one per ID and wraps after 1023. That allows up to 1,024 IDs per shard per millisecond, with no shard ever asking another for a number.", "figure": {"type": "sequence", "illustrative": true, "caption_note": "Made-up times and numbers; IDs written as time | shard | counter.", "actors": [{"id": "a", "label": "Save request A"}, {"id": "b", "label": "Save request B"}, {"id": "shard", "label": "Shard 7"}], "messages": [{"from": "a", "to": "shard", "label": "new row at ms 5,000", "kind": "call"}, {"from": "shard", "to": "a", "label": "ID 5,000 | 7 | 900", "kind": "return"}, {"from": "b", "to": "shard", "label": "new row, same millisecond", "kind": "call"}, {"from": "shard", "to": "b", "label": "ID 5,000 | 7 | 901", "kind": "return"}, {"from": "shard", "to": "shard", "label": "after 1023 the counter wraps to 0", "kind": "note"}], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}], "takeaways": ["Put the time field first when sorting by time is a core access pattern: number order becomes time order.", "Name a logical placement in the ID, not a machine, so the data can move as the system grows.", "A small per-shard counter handles bursts without any coordination between shards."], "unknowns": ["What a shard does if it needs more than 1,024 IDs in one millisecond.", "How logical shards are moved between database servers in practice."]};
+
+const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
+const LIGHT_KINDS = new Set(["mechanism", "result"]);   // dark pills take white text
+const LINK_WORD = { so: "So…", but: "But…" };
+const FRAME_MS = 900;
+const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NARROW = window.matchMedia("(max-width: 900px)");
+// accent cast for renderers; the second value flips text to white
 const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
-const accentStyle = (i) => `style="--acc:${accent(i)[0]}"`;
-const dark = (i) => (accent(i)[1] ? "dark" : "");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const byId = (xs) => Object.fromEntries(xs.map((x) => [x.id, x]));
-const overlapArea = (r, s) => Math.max(0, Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x)) * Math.max(0, Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y));
 const prettyDate = (iso) => {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? new Date(`${iso}T00:00:00Z`) : null;
   return d ? d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "";
 };
-
-// ---- layout: fixed position per component, computed once per orientation ----
-// "h": layers are columns left→right. "v": layers are rows top→bottom.
-const layout = (post, dir) => {
-  const g = dir === "h" ? H : V;
-  const groups = post.layers.map((_, i) => post.components.filter((c) => c.layer === i));
-  const most = Math.max(1, ...groups.map((c) => c.length));
-  const span = (n, size) => n * size + (n - 1) * g.gapCross;
-  const crossSize = dir === "h" ? NODE_H : NODE_W, mainSize = dir === "h" ? NODE_W : NODE_H;
-  const pos = Object.fromEntries(groups.flatMap((grp, li) => grp.map((c, ri) => {
-    const main = (dir === "h" ? g.padX : g.top) + li * (mainSize + g.gapMain);
-    const cross = (dir === "h" ? g.top : g.padX) + (span(most, crossSize) - span(grp.length, crossSize)) / 2 + ri * (crossSize + g.gapCross);
-    return [c.id, dir === "h" ? { x: main, y: cross } : { x: cross, y: main }];
-  })));
-  const mainTotal = post.layers.length * mainSize + (post.layers.length - 1) * g.gapMain;
-  const width = dir === "h" ? g.padX * 2 + mainTotal : g.padX * 2 + span(most, NODE_W);
-  const height = dir === "h" ? g.top + span(most, NODE_H) + g.padB : g.top + mainTotal + g.padB;
-  const lanes = post.layers.map((_, i) => dir === "h"
-    ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
-    : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" });
-  return { dir, width, height, pos, lanes };
-};
-
-// ---- edge geometry: smooth cubic between layers, side-curve within a layer ----
-const edgePath = (a, b, dir) => {
-  const cx = (n) => n.x + NODE_W / 2, cy = (n) => n.y + NODE_H / 2;
-  const sameLayer = dir === "h" ? a.x === b.x : a.y === b.y;
-  const vertical = (dir === "h") === sameLayer; // curve runs top↔bottom
-  if (vertical) {
-    const down = b.y > a.y, x1 = cx(a), x2 = cx(b);
-    const y1 = down ? a.y + NODE_H : a.y, y2 = down ? b.y : b.y + NODE_H, k = (y2 - y1) / 2, bow = sameLayer ? 34 : 0;
-    return `M${x1},${y1} C${x1 + bow},${y1 + k} ${x2 + bow},${y2 - k} ${x2},${y2}`;
-  }
-  const right = b.x > a.x, y1 = cy(a), y2 = cy(b);
-  const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W, k = (x2 - x1) / 2, bow = sameLayer ? 30 : 0;
-  return `M${x1},${y1} C${x1 + k},${y1 - bow} ${x2 - k},${y2 - bow} ${x2},${y2}`;
-};
-
-// point on a cubic bezier "M x0,y0 C x1,y1 x2,y2 x3,y3" at t
-const bezierAt = (d, t) => {
-  const [x0, y0, x1, y1, x2, y2, x3, y3] = d.match(/-?[\d.]+/g).map(Number);
-  const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, e = t * t * t;
-  return { x: a * x0 + b * x1 + c * x2 + e * x3, y: a * y0 + b * y1 + c * y2 + e * y3 };
-};
-
-// first spot along the curve that hits nothing; otherwise the least-bad one
-const placeLabel = (d, text, obstacles) => {
-  const w = text.length * CH_LABEL + 16, h = 22;
-  const spots = [0.5, 0.36, 0.64, 0.26, 0.74].flatMap((t) => [[0, 0], [0, -15], [0, 15], [-50, 0], [50, 0], [0, -44], [0, 44]].map(([dx, dy]) => {
-    const p = bezierAt(d, t);
-    return { x: p.x - w / 2 + dx, y: p.y - h / 2 + dy, w, h };
-  }));
-  const cost = (r) => obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0);
-  return spots.find((r) => cost(r) === 0) || spots.reduce((best, r) => (cost(r) < cost(best) ? r : best));
-};
-
-// ---- svg fragments ----
-const nodeSvg = (c, p) => `
-  <g class="node off ${c.confidence === "inferred" ? "inferred" : ""}" data-id="${esc(c.id)}" transform="translate(${p.x},${p.y})" role="button" tabindex="0" aria-label="Show details for ${esc(c.label)}">
-    <rect class="box" width="${NODE_W}" height="${NODE_H}" rx="10"/>
-    <circle cx="20" cy="${NODE_H / 2}" r="5" style="fill:var(--k-${esc(c.kind)})"/>
-    <text class="label" x="34" y="${c.sublabel ? 28 : 37}">${esc(c.label)}</text>
-    ${c.sublabel ? `<text class="sub" x="34" y="47">${esc(c.sublabel)}</text>` : ""}
-  </g>`;
-
-const edgeSvg = (e, i, d, lbl) => {
-  const dots = e.animate ? [0, 0.55, 1.1].map((t) =>
-    `<circle class="dot" r="4"><animateMotion dur="1.65s" begin="${-(t + i * 0.2)}s" repeatCount="indefinite" path="${d}"/></circle>`).join("") : "";
-  return `
-    <g class="edge ${esc(e.style || "sync")} ${e.confidence === "inferred" ? "inferred" : ""} ${e.animate ? "hot" : ""}">
-      <path d="${d}" marker-end="url(#arrow${e.style === "migration" ? "-mig" : e.animate ? "-hot" : ""})"/>
-      ${dots}
-      ${lbl ? `<rect class="elabel-bg" x="${lbl.x}" y="${lbl.y}" width="${lbl.w}" height="${lbl.h}" rx="${lbl.h / 2}"/>
-      <text class="elabel" x="${lbl.x + lbl.w / 2}" y="${lbl.y + 15}" text-anchor="middle">${esc(e.label)}</text>` : ""}
-    </g>`;
-};
-
-// callouts stack upward above their component
-const calloutBoxes = (callouts, pos) => callouts.reduce((acc, c) => {
-  const k = acc.count[c.on] || 0, p = pos[c.on], w = c.text.length * CH_CALLOUT + 22;
-  return {
-    count: { ...acc.count, [c.on]: k + 1 },
-    boxes: [...acc.boxes, { c, x: p.x + NODE_W / 2 - w / 2, y: p.y - 28 - k * 26, w, h: 22 }],
-  };
-}, { count: {}, boxes: [] }).boxes;
-
-const calloutSvg = ({ c, x, y, w, h }) => `<g class="callout ${esc(c.kind)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>
-  <text x="${x + w / 2}" y="${y + 15}" text-anchor="middle">${esc(c.text)}</text></g>`;
-
-const edgesSvg = (edges, L, obstacles) => edges.reduce((acc, e, i) => {
-  const d = edgePath(L.pos[e.from], L.pos[e.to], L.dir);
-  const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed]) : null;
-  return { svg: acc.svg + edgeSvg(e, i, d, lbl), placed: lbl ? [...acc.placed, lbl] : acc.placed };
-}, { svg: "", placed: [] }).svg;
-
-const defsSvg = () => {
-  const marker = (id, color) => `<marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
-  return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}${marker("arrow-mig", "#e89d01")}</defs>`;
-};
-
-const diagramSvg = (post, L) => defsSvg()
-  + L.lanes.map((l, i) => `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
-    <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(post.layers[i])}</text>`).join("")
-  + `<g id="edges"></g>`
-  + post.components.map((c) => nodeSvg(c, L.pos[c.id])).join("")
-  + `<g id="callouts"></g>`;
-
-// ---- html fragments ----
 const sourceHref = (s, post) => `${s.url || post.post.url}${s.anchor || ""}`;
 const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc(sourceHref(s, post))}" target="_blank" rel="noopener">${esc(s.section)}</a>, <q>${esc(s.evidence)}</q></div>` : "";
-const metricHtml = (m) => `<div class="metric" title="Source: ${esc(m.source.section)}"><div class="v">${esc(m.value)}</div>
-  ${m.previous ? `<div class="prev">was ${esc(m.previous)}</div>` : ""}<div class="l">${esc(m.label)}</div></div>`;
-const headHtml = (title, sub) => `<div class="head"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : "<span></span>"}</div>`;
-
 const highlight = (title, word) => {
   const i = word ? title.indexOf(word) : -1;
   return i < 0 ? esc(title) : `${esc(title.slice(0, i))}<span class="hl">${esc(word)}</span>${esc(title.slice(i + word.length))}`;
 };
+const headHtml = (title, sub) => `<div class="head"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : "<span></span>"}</div>`;
 
+// ---- page sections ----
 const heroHtml = (p) => {
   const date = prettyDate(p.post.published);
-  return `<section class="hero page">
-  <div>
+  return `<section class="page"><div class="hero">
     <p class="dateline">${esc(p.post.company)} Engineering${date ? `, ${esc(date)}` : ""}</p>
     <h1>${highlight(p.post.title, p.post.highlight)}</h1>
-    <p class="dek">${esc(p.hook)}</p>
+    <p class="question">${esc(p.question)}</p>
+    <p class="hook">${esc(p.hook)}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="${esc(p.post.url)}" target="_blank" rel="noopener">Read the original post</a>
       ${p.post.author ? `<span>Written by ${esc(p.post.author)}</span>` : ""}
     </div>
-  </div>
-  <aside class="summary"><h2>In short</h2><ul>${p.tldr.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></aside>
-</section>`;
+  </div></section>`;
 };
 
-const outcomesHtml = (o, post) => !o ? "" : `<section class="page outcomes" aria-label="${esc(o.title)}">
-  <div class="outcome-grid">${o.items.map((item, i) => `<a class="outcome-card ${esc(item.trend || "neutral")} ${dark(i)}" ${accentStyle(i)} href="${esc(sourceHref(item.source, post))}" target="_blank" rel="noopener" title="Source: ${esc(item.source.section)}"><span class="label">${esc(item.label)}</span><span class="after">${esc(item.after)}</span><span class="before">was ${esc(item.before)}</span></a>`).join("")}</div>
-</section>`;
-
-const problemHtml = (p) => !p.problem ? "" : `<section class="page section"><div class="problem"><h2>Why this was needed</h2><p>${esc(p.problem)}</p></div></section>`;
-
-const mechanismHtml = (m) => !m ? "" : `<aside class="mechanism fan-in">
-  <h4>${esc(m.title)}</h4>
-  <div class="fan-in-flow" aria-label="${esc(m.input)} becomes ${esc(m.process)}, then ${esc(m.output)}">
-    <div class="fan-in-box"><div class="fan-in-inputs"><i></i><i></i><i></i><i></i></div>${esc(m.input)}</div>
-    <div class="fan-in-arrow" aria-hidden="true">→</div>
-    <div class="fan-in-box">${esc(m.process)}</div>
-    <div class="fan-in-arrow" aria-hidden="true">→</div>
-    <div class="fan-in-box">${esc(m.output)}</div>
-  </div>
-</aside>`;
-
-// comparison renders as a Notion-style database: one row per option, optional columns only when used
-const comparisonHtml = (visual, post) => {
-  const hasEx = visual.items.some((i) => i.example), hasNum = visual.items.some((i) => i.metric);
-  const cols = ["minmax(200px, 1fr)", "minmax(0, 1.5fr)", hasEx && "minmax(0, 1.3fr)", "minmax(0, 1.1fr)", hasNum && "minmax(130px, .8fr)"].filter(Boolean).join(" ");
-  const row = (cls, cells) => `<div class="${cls}" role="row" style="grid-template-columns:${cols}">${cells.filter(Boolean).join("")}</div>`;
-  const dash = '<span class="db-empty">–</span>';
-  return `<section class="page section" id="visual">
-  ${headHtml(visual.title, visual.summary)}
-  <div class="comparison-grid" role="table">
-    ${row("db-row db-head", ['<div role="columnheader">Approach</div>', '<div role="columnheader">What it does</div>', hasEx && '<div role="columnheader">In practice</div>', '<div role="columnheader">Use it for</div>', hasNum && '<div role="columnheader">How often</div>'])}
-    ${visual.items.map((item, i) => row("db-row", [
-      `<div class="db-name" role="cell"><i ${accentStyle(i)}></i><div><h3>${esc(item.label)}</h3><a class="db-src" href="${esc(sourceHref(item.source, post))}" target="_blank" rel="noopener" title="${esc(item.source.evidence)}">Source: ${esc(item.source.section)}</a></div></div>`,
-      `<div class="db-cell" role="cell"><span class="k">What it does</span><p>${esc(item.description)}</p></div>`,
-      hasEx && `<div class="db-example" role="cell"><span class="k">In practice</span>${item.example ? esc(item.example) : dash}</div>`,
-      `<div class="db-use" role="cell"><span class="k">Use it for</span>${esc(item.best_for)}</div>`,
-      hasNum && `<div class="db-num" role="cell"><span class="k">How often</span>${item.metric ? `<b>${esc(item.metric.value)}</b><span>${esc(item.metric.label)}</span>` : dash}</div>`,
-    ])).join("")}
-  </div>
-</section>`;
-};
-
-const bitfieldHtml = (visual, post) => {
-  let hi = visual.total_bits;
-  const segs = visual.segments.map((s, i) => { const top = hi - 1; hi -= s.bits; return { ...s, i, top, low: hi }; });
-  const cells = segs.flatMap((s) => Array.from({ length: s.bits }, () => `<i style="--acc:${accent(s.i)[0]}"></i>`)).join("");
-  return `<section class="page section" id="visual">
-  ${headHtml(visual.title, visual.summary)}
-  <div class="bitfield" aria-label="${esc(visual.total_bits)} bit layout">
-    <div class="bit-ruler" aria-hidden="true"><span>Bit ${visual.total_bits - 1}</span><span>${esc(visual.total_bits)} bits</span><span>Bit 0</span></div>
-    <div class="bit-cells" style="--n:${Number(visual.total_bits)}" aria-hidden="true">${cells}</div>
-    <div class="bitfield-track">${segs.map((segment) => `<div class="bitfield-segment ${dark(segment.i)}" style="--bits:${Number(segment.bits)};--acc:${accent(segment.i)[0]}"><b>${esc(segment.label)}</b><span>${esc(segment.bits)} bits</span></div>`).join("")}</div>
-    <div class="bitfield-legend">${segs.map((s) => `<article ${accentStyle(s.i)}>
-      <h3>${esc(s.label)}</h3>
-      <div class="range">${esc(s.bits)} bits, positions ${s.top} to ${s.low}</div>
-      <p>${esc(s.description)}</p>
-      ${srcHtml(s.source, post)}
-    </article>`).join("")}</div>
-  </div>
-</section>`;
-};
-
-const storyHtml = (post) => `<section class="page section" id="visual">
-  ${headHtml("How it unfolded", `${post.stages.length} steps, from the original setup to where it ended up. Select any box in the diagram for details.`)}
-  <ol class="stage-nav" id="stage-nav" style="--n:${post.stages.length}" aria-label="Story steps">${post.stages.map((s, i) =>
-    `<li><button type="button" data-i="${i}" style="--kc:var(--s-${esc(s.kind)})"><span class="k">${i + 1}. ${esc(STAGE_LABEL[s.kind] || s.kind)}</span><span class="t">${esc(s.title)}</span></button></li>`).join("")}</ol>
-  <div class="figure">
-    <div class="diagram">
-      <svg id="svg" role="img"></svg>
-      <aside class="detail" id="detail" hidden aria-live="polite"></aside>
-    </div>
-    <div class="step" id="step" aria-live="polite"></div>
-    <div class="figure-foot">
-      <div class="legend"><span class="l-hot">Flow in this step</span><span>Other request</span><span class="l-mig">Migration</span><span class="l-inf">Inferred, not stated in the post</span></div>
-      <div class="pager">
-        <button type="button" class="btn btn-text" id="prev">Previous</button>
-        <output id="count"></output>
-        <button type="button" class="btn btn-primary" id="next">Next step</button>
+// one figure card; the controller fills .fig and the foot once the renderer is known
+const figureHtml = (fig, i, step) => {
+  const note = fig.caption_note || (step && step.caption_note);
+  const illustrative = fig.type === "flow" || fig.illustrative || (step && step.illustrative);
+  return `<figure class="fig-card" data-i="${i}">
+    <div class="fig" data-type="${esc(fig.type)}" data-frame="0" data-frames="1"></div>
+    <figcaption class="fig-foot" hidden>
+      ${illustrative ? `<span class="tag">Illustration, not measured</span>` : ""}
+      ${note ? `<span class="fig-note">${esc(note)}</span>` : ""}
+      <div class="fig-controls" hidden>
+        <button type="button" class="btn btn-text" data-act="back">Back</button>
+        <output aria-live="polite"></output>
+        <button type="button" class="btn btn-text" data-act="next">Next</button>
+        <button type="button" class="btn btn-text" data-act="replay">Replay</button>
       </div>
-    </div>
-  </div>
+    </figcaption>
+  </figure>`;
+};
+
+const scoreboardHtml = (p) => !p.scoreboard ? "" : `<section class="page section">
+  ${headHtml("The result, in numbers", "Where it started and where it ended up. The lesson below explains how.")}
+  <div class="scoreboard">${figureHtml(p.scoreboard, -1, null)}</div>
 </section>`;
 
-const stepHtml = (s) => `
-  <div class="step-text">
-    <span class="badge ${DARK_KINDS.has(s.kind) ? "light" : ""}" style="--kc:var(--s-${esc(s.kind)})">${esc(STAGE_LABEL[s.kind] || s.kind)}</span>
-    <h3>${esc(s.title)}</h3>
-    <p>${esc(s.narrative)}</p>
+const termsHtml = (p) => !(p.terms || []).length ? "" : `<section class="page section">
+  ${headHtml("Words you'll need", "A few terms the lesson leans on, in plain words.")}
+  <div class="terms">${p.terms.map((t) => `<article class="term">
+    <h3>${esc(t.term)}</h3>
+    <p>${esc(t.plain)}</p>
+    ${t.example ? `<p class="ex">For example: ${esc(t.example)}</p>` : ""}
+    ${srcHtml(t.source, p)}
+  </article>`).join("")}</div>
+</section>`;
+
+const metricHtml = (m) => `<div class="metric" title="Source: ${esc(m.source && m.source.section)}"><div class="v">${esc(m.value)}</div>
+  ${m.previous ? `<div class="prev">was ${esc(m.previous)}</div>` : ""}<div class="l">${esc(m.label)}</div></div>`;
+
+const stepHtml = (s, i, n, post) => `<li class="step" id="step-${esc(s.id)}" data-i="${i}">
+  ${i > 0 && LINK_WORD[s.link] ? `<p class="connector ${esc(s.link)}">${LINK_WORD[s.link]}</p>` : ""}
+  <div class="step-meta"><span>Step ${i + 1} of ${n}</span>
+    <span class="pill ${LIGHT_KINDS.has(s.kind) ? "light" : ""}" style="--kc:var(--kind-${esc(s.kind)})">${esc(KIND_LABEL[s.kind] || s.kind)}</span></div>
+  <h3>${esc(s.takeaway)}</h3>
+  <p class="explain">${esc(s.explain)}</p>
+  ${figureHtml(s.figure, i, s)}
+  ${(s.metrics || []).length ? `<div class="metrics">${s.metrics.map(metricHtml).join("")}</div>` : ""}
+  ${srcHtml(s.source || s.figure.source, post)}
+</li>`;
+
+const lessonHtml = (p) => `<section class="page section">
+  ${headHtml("How it works, step by step", `${p.steps.length} steps. Each figure plays once as it comes into view; Back, Next and Replay let you step through it.`)}
+  <div class="lesson">
+    <nav class="rail" aria-label="Lesson steps"><p>In this lesson</p><ol>${p.steps.map((s, i) =>
+      `<li><a href="#step-${esc(s.id)}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(s.takeaway)}</span></a></li>`).join("")}</ol></nav>
+    <ol class="steps">${p.steps.map((s, i) => stepHtml(s, i, p.steps.length, p)).join("")}</ol>
   </div>
-  <div class="step-side">
-    ${mechanismHtml(s.mechanism)}
-    ${(s.metrics || []).length ? `<div class="metrics">${s.metrics.map(metricHtml).join("")}</div>` : ""}
-    ${srcHtml(s.source || (s.mechanism && s.mechanism.source), POST)}
-  </div>`;
+</section>`;
 
 const closingHtml = (p) => !(p.takeaways || []).length && !(p.unknowns || []).length ? "" : `<section class="page section"><div class="closing">
   ${(p.takeaways || []).length ? `<div class="takeaways"><h2>What to take away</h2><ul>${p.takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
   ${(p.unknowns || []).length ? `<div class="unknowns"><h2>Open questions</h2><p>Things a careful reader would ask that the post doesn't answer.</p><ul>${p.unknowns.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
 </div></section>`;
 
-const footerHtml = (p) => `<p>A visual reading of <a href="${esc(p.post.url)}" target="_blank" rel="noopener">${esc(p.post.title)}</a>, made by a reader rather than by ${esc(p.post.company)}. Dashed parts of the diagram are inferred. The original has the full story.</p>`;
+const footerHtml = (p) => `<p>A visual lesson built from <a href="${esc(p.post.url)}" target="_blank" rel="noopener">${esc(p.post.title)}</a>, made by a reader rather than by ${esc(p.post.company)}. Dotted, lighter parts of a figure are inferred; figures tagged as illustrations show the idea, not measurements. The original has the full story.</p>`;
 
-// ---- apply a stage to the diagram ----
-const applyStage = (svg, stage, L) => {
-  const show = new Set(stage.show), focus = new Set(stage.focus || []);
-  svg.querySelectorAll(".node").forEach((g) => {
-    const id = g.dataset.id;
-    g.classList.toggle("off", !show.has(id));
-    g.classList.toggle("focus", focus.has(id));
-    g.classList.toggle("dim", show.has(id) && focus.size > 0 && !focus.has(id));
+// ---- figure controller ----
+// Plays frames 0→last once when ≥ 50% visible, then holds. Loops run only while on screen.
+// Reduced motion: final frame, no autoplay, no loops; the step controls still work.
+const mountFigure = (card, fig, ctx) => {
+  const root = card.querySelector(".fig"), foot = card.querySelector(".fig-foot");
+  const controls = card.querySelector(".fig-controls"), count = controls.querySelector("output");
+  const btn = (act) => controls.querySelector(`[data-act="${act}"]`);
+  let r = null, n = 1, frame = 0, timer = 0, played = false, visible = false, looping = false;
+
+  const halt = () => { clearInterval(timer); timer = 0; };
+  const stopLoop = () => { const was = looping; looping = false; if (was && r && r.stop) r.stop(root); };
+  // detach the renderer before touching it again, so a throwing stop() can't escape this figure
+  const fail = (e) => {
+    const old = r, was = looping;
+    halt(); r = null; looping = false;
+    try { if (was && old.stop) old.stop(root); } catch (_) { /* already failing */ }
+    root.classList.remove("ready");
+    root.dataset.frame = 0; root.dataset.frames = 1;
+    root.innerHTML = `<p class="fig-error" role="alert">${esc(e && e.message ? e.message : e)}</p>`;
+    controls.hidden = true;
+    foot.hidden = !foot.querySelector(".tag, .fig-note");
+  };
+  const guard = (fn) => (...args) => { try { fn(...args); } catch (e) { fail(e); } };
+
+  const go = (k, animate) => {
+    if (!r) return;
+    frame = Math.max(0, Math.min(n - 1, k));
+    r.show(root, frame, animate && !REDUCED);
+    root.dataset.frame = frame;
+    count.textContent = `${frame + 1} / ${n}`;
+    const back = btn("back"), next = btn("next");
+    // a disabled button drops focus to <body>; hand it to Replay first so arrow keys keep working
+    if ((frame === 0 && document.activeElement === back) || (frame === n - 1 && document.activeElement === next)) btn("replay").focus();
+    back.disabled = frame === 0;
+    next.disabled = frame === n - 1;
+  };
+  const play = guard(() => {
+    halt(); go(0, true);
+    timer = setInterval(guard(() => { go(frame + 1, true); if (frame === n - 1) halt(); }), FRAME_MS);
   });
-  const callouts = calloutBoxes(stage.callouts || [], L.pos);
-  const nodeBoxes = stage.show.map((id) => ({ ...L.pos[id], w: NODE_W, h: NODE_H }));
-  svg.querySelector("#edges").outerHTML = `<g id="edges" class="edges">${edgesSvg(stage.edges || [], L, [...nodeBoxes, ...callouts])}</g>`;
-  svg.querySelector("#callouts").outerHTML = `<g id="callouts" class="callouts">${callouts.map(calloutSvg).join("")}</g>`;
+  const syncLoop = guard(() => {
+    if (!r || !r.loop || REDUCED) return;
+    if (visible && !looping) { looping = true; if (r.start) r.start(root); }
+    else if (!visible) stopLoop();
+  });
+
+  const build = guard(() => {
+    halt(); stopLoop();
+    const make = FIGURES[fig.type];
+    if (!make) throw new Error(`no renderer for ${fig.type}`);
+    r = make(fig, ctx);
+    n = Math.max(1, Math.floor(r.frames) || 1);
+    root.innerHTML = r.html;
+    root.dataset.frames = n;
+    controls.hidden = n < 2;
+    foot.hidden = n < 2 && !foot.querySelector(".tag, .fig-note");
+    go(REDUCED ? n - 1 : played ? frame : 0, false);
+    root.classList.add("ready");
+    syncLoop();
+  });
+
+  controls.addEventListener("click", guard((ev) => {
+    const act = ev.target.closest("[data-act]");
+    if (!act) return;
+    halt();
+    if (act.dataset.act === "replay") { played = true; play(); }
+    else go(frame + (act.dataset.act === "next" ? 1 : -1), true);
+  }));
+  card.addEventListener("keydown", guard((ev) => {
+    if (!r || n < 2 || (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight")) return;
+    ev.preventDefault(); halt();
+    go(frame + (ev.key === "ArrowRight" ? 1 : -1), true);
+  }));
+
+  build();
+  return {
+    rebuild: build,
+    seen: guard((entry) => {
+      visible = entry.isIntersecting;
+      syncLoop();
+      if (entry.intersectionRatio >= 0.5 && !played && !REDUCED && r && n > 1) { played = true; play(); }
+    }),
+  };
 };
 
-// long labels: shrink font until the text fits inside the box
-const fitNodeText = (svg) => svg.querySelectorAll(".node text").forEach((t) => {
-  const room = NODE_W - 34 - 10;
-  let size = parseFloat(getComputedStyle(t).fontSize);
-  while (t.getComputedTextLength() > room && size > 9) { size -= 0.5; t.style.fontSize = `${size}px`; }
-});
+const watchFigures = (post) => {
+  const figs = new Map();
+  document.querySelectorAll(".fig-card").forEach((card) => {
+    const i = Number(card.dataset.i), step = i >= 0 ? post.steps[i] : null;
+    const ctx = { post, step, index: i, esc, srcHtml: (s) => srcHtml(s, post), accent };
+    figs.set(card, mountFigure(card, step ? step.figure : post.scoreboard, ctx));
+  });
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => figs.get(e.target).seen(e)), { threshold: [0, 0.5] });
+  figs.forEach((_, card) => io.observe(card));
+  // renderers pick their narrow layout when built; rebuild them when the breakpoint flips
+  NARROW.addEventListener("change", () => figs.forEach((f) => f.rebuild()));
+};
+
+// left rail: the step crossing the upper middle of the screen is "current"
+const watchRail = () => {
+  const links = [...document.querySelectorAll(".rail a")];
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    links.forEach((a) => (a.dataset.i === e.target.dataset.i ? a.setAttribute("aria-current", "step") : a.removeAttribute("aria-current")));
+  }), { rootMargin: "-35% 0px -60% 0px" });
+  document.querySelectorAll(".step").forEach((s) => io.observe(s));
+};
 
 const init = (post) => {
-  const type = post.visual_type || "architecture";
   document.getElementById("brand").innerHTML = `<span class="brand-mark">${esc(post.post.company[0])}</span><span>${esc(post.post.company)}</span><span>visual explainer</span>`;
   document.getElementById("top-cta").href = post.post.url;
-  const visual = type === "architecture" ? storyHtml(post) : type === "comparison" ? comparisonHtml(post.visual, post) : bitfieldHtml(post.visual, post);
-  document.getElementById("main").innerHTML = heroHtml(post) + outcomesHtml(post.outcomes, post) + problemHtml(post) + visual + closingHtml(post);
+  document.getElementById("main").innerHTML = heroHtml(post) + scoreboardHtml(post) + termsHtml(post) + lessonHtml(post) + closingHtml(post);
   document.getElementById("ftr").innerHTML = footerHtml(post);
-  if (type !== "architecture") return;
-
-  const comps = byId(post.components);
-  const svg = document.getElementById("svg");
-  const step = document.getElementById("step");
-  const nav = document.getElementById("stage-nav");
-  const prev = document.getElementById("prev"), next = document.getElementById("next"), count = document.getElementById("count");
-  const narrow = window.matchMedia("(max-width: 900px)");
-  const n = post.stages.length;
-  let L = null, current = -1;
-
-  const draw = () => {
-    L = layout(post, narrow.matches ? "v" : "h");
-    svg.setAttribute("viewBox", `0 0 ${L.width} ${L.height}`);
-    svg.setAttribute("aria-label", `Architecture diagram for ${post.post.title}`);
-    svg.innerHTML = diagramSvg(post, L);
-    fitNodeText(svg);
-    if (current >= 0) applyStage(svg, post.stages[current], L);
-  };
-  draw();
-  narrow.addEventListener("change", draw);
-
-  const detail = document.getElementById("detail");
-  const hideDetail = () => { detail.hidden = true; detail.innerHTML = ""; };
-  const showDetail = (id) => {
-    const c = comps[id];
-    detail.innerHTML = `<button type="button" aria-label="Close component details">Close</button><strong>${esc(c.label)}</strong>${c.confidence === "inferred" ? " <em>(inferred)</em>" : ""}<p>${esc(c.detail || "No additional detail provided.")}</p>`;
-    detail.hidden = false;
-  };
-  detail.addEventListener("click", (ev) => { if (ev.target.closest("button")) hideDetail(); });
-  svg.addEventListener("click", (ev) => {
-    const node = ev.target.closest(".node:not(.off)");
-    if (node) showDetail(node.dataset.id);
-  });
-  svg.addEventListener("keydown", (ev) => {
-    const node = ev.target.closest(".node:not(.off)");
-    if (node && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); showDetail(node.dataset.id); }
-  });
-
-  const activate = (i) => {
-    if (i < 0 || i >= n || i === current) return;
-    current = i;
-    const s = post.stages[i];
-    step.innerHTML = stepHtml(s);
-    step.classList.remove("enter"); void step.offsetWidth; step.classList.add("enter");
-    count.textContent = `${i + 1} of ${n}`;
-    prev.disabled = i === 0;
-    next.disabled = i === n - 1;
-    const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-    nav.querySelectorAll("button").forEach((button) => {
-      if (Number(button.dataset.i) === i) { button.setAttribute("aria-current", "step"); nav.scrollTo({ left: button.parentElement.offsetLeft - 16, behavior }); }
-      else button.removeAttribute("aria-current");
-    });
-    hideDetail();
-    applyStage(svg, s, L);
-  };
-  nav.addEventListener("click", (ev) => {
-    const button = ev.target.closest("button[data-i]");
-    if (button) activate(Number(button.dataset.i));
-  });
-  prev.addEventListener("click", () => activate(current - 1));
-  next.addEventListener("click", () => activate(current + 1));
-  document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") hideDetail();
-    if (ev.target.closest && ev.target.closest("input, textarea, select")) return;
-    if (ev.key === "ArrowRight") activate(current + 1);
-    if (ev.key === "ArrowLeft") activate(current - 1);
-  });
-  activate(0);
+  watchFigures(post);
+  watchRail();
+  window.__lessonReady = true;
 };
 
 init(POST);
