@@ -246,6 +246,44 @@ const mount = (type, fig, index) => {
   return { r, root, svg: root.querySelector("svg") };
 };"""
 
+
+# Architecture sizing and bounds: node labels render at 12–14px whatever the layer count, width or motion setting; callouts
+# (two stacked above a top-row node, two below a bottom-row node) stay inside the SVG; a layer with no shown
+# component gets no lane; positions stay fixed across figures.
+ARCH_FIT = "<script>" + GEOM + """
+window.__probe = () => {
+  const label = (t) => +(t.getScreenCTM().a * parseFloat(getComputedStyle(t).fontSize)).toFixed(1);
+  const sizes = [...document.querySelectorAll('.fig[data-type="architecture"] .node .label')].map(label);
+  const two = (on) => [{ on, kind: "note", text: "first callout" }, { on, kind: "problem", text: "second callout" }];
+  const fixture = POST.system && POST.system.components.some((c) => c.id === "clients");
+  const below = fixture && mount("architecture", { type: "architecture", show: ["clients", "api", "cache", "db"],
+    edges: [{ from: "api", to: "db" }, { from: "clients", to: "api" }], callouts: [...two("db"), ...two("clients")] }, 104);
+  const part = fixture && mount("architecture", { type: "architecture", show: ["clients", "api"], edges: [{ from: "clients", to: "api" }] }, 105);
+  const svgs = [...document.querySelectorAll('.fig[data-type="architecture"] svg')];
+  const pos = (svg, id) => svg.querySelector(`.node[data-id="${id}"]`).getAttribute("transform");
+  return { sizes,
+    calloutsOut: svgs.flatMap((svg) => [...svg.querySelectorAll(".callout rect")].filter((c) => !inside(box(c), box(svg)))).length,
+    ...(fixture && { callouts: below.svg.querySelectorAll(".callout").length,
+      lanes: part.svg.querySelectorAll(".lane").length,
+      titles: [...part.svg.querySelectorAll(".layer-title")].map((t) => t.textContent),
+      fixed: pos(part.svg, "api") === pos(below.svg, "api") }) };
+};</script>"""
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class ArchitectureLayoutTests(unittest.TestCase):
+    def test_label_size_callout_bounds_and_empty_lanes(self):
+        for path in lessons():
+            for width, *flags in ((1366,), (500,), (1366, "--force-prefers-reduced-motion")):
+                with self.subTest(path.name, width=width, flags=flags):
+                    r = load(path, f"--window-size={width},900", *flags, probe=ARCH_FIT)["extra"]
+                    for size in r["sizes"]:
+                        self.assertTrue(11.5 <= size <= 15, r["sizes"])
+                    self.assertEqual(r["calloutsOut"], 0)
+                    if path == FIXTURE:
+                        self.assertEqual(r["callouts"], 4)
+                        self.assertEqual((r["lanes"], r["titles"], r["fixed"]), (2, ["Clients", "Services"], True))
+
 # Flow: every pattern builds through the real renderer; dots sit along the paths while paused;
 # start/stop drive the same animations (never doubled); labels stay in their boxes.
 FLOW = "<script>" + GEOM + """
@@ -461,6 +499,11 @@ window.__probe = () => {
   const narrow = matchMedia("(max-width: 900px)").matches;
   const t = mount("table", { type: "table", columns: ["Option", "<b>Why</b>"], rows: [{ cells: ["<i>x</i>", "y"], source: { section: "S", evidence: "e" } }] }, 101);
   const table = document.querySelector('.fig[data-type="table"]');
+  const t2 = mount("table", { type: "table", columns: ["A", "B"], source: { section: "F", evidence: "fe" },
+    rows: [{ cells: ["a", "b"] }, { cells: ["c", "d"], source: { section: "S2", evidence: "e2", paraphrase: true } }] }, 106);
+  const refs = [...t2.root.querySelectorAll(".tbl-row sup a")];
+  const para = document.createElement("div");
+  para.innerHTML = srcHtml({ section: "S", evidence: "said roughly this", paraphrase: true }, POST);
   const ev = (i) => ({ when: `March ${i + 1}, 2024`, label: `Step ${i + 1} of the long rollout plan`, source: { section: "S", evidence: "e" } });
   const tl = mount("timeline", { type: "timeline", events: Array.from({ length: 8 }, (_, i) => ev(i)) }, 102);
   const texts = [...tl.root.querySelectorAll(".tl-when, .tl-label")];
@@ -469,7 +512,9 @@ window.__probe = () => {
   const c3 = mount("custom", { type: "custom", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 100"><rect width="400" height="100"/></svg>' }, 103);
   return {
     escaped: t.root.textContent.includes("<b>Why</b>") && t.root.textContent.includes("<i>x</i>") && !t.root.querySelector("b, i"),
-    rowSources: table.querySelectorAll(".tbl-row .src a").length, headShown: getComputedStyle(table.querySelector(".tbl-head")).display !== "none",
+    rowSources: [table.querySelectorAll(".tbl-row .src").length, table.querySelectorAll(".tbl-row sup a").length],
+    refs: refs.map((a) => [a.textContent, a.title, a.getAttribute("href") === POST.post.url]),
+    paraphrase: [para.textContent, !!para.querySelector("q")], headShown: getComputedStyle(table.querySelector(".tbl-head")).display !== "none",
     keysShown: getComputedStyle(table.querySelector(".tbl-row .k")).display !== "none",
     tlTexts: texts.length, tlOverlaps: overlaps(texts), tlOutside: texts.filter((e) => !inside(box(e), box(tl.root))).length,
     tlWhen: tl.root.querySelector(".tl-when").textContent,
@@ -494,7 +539,9 @@ class TableTimelineCustomTests(unittest.TestCase):
                 self.assertGreater(c3, 100)
                 self.assertEqual(r.pop("kHidden"), "true")
                 self.assertEqual(narrow, width == 500)
-                self.assertEqual(r, {"escaped": True, "rowSources": 3, "headShown": not narrow, "keysShown": narrow,
+                self.assertEqual(r, {"escaped": True, "rowSources": [0, 3],
+                                     "refs": [["1", "Source: F, \u201cfe\u201d", True], ["2", "Source: S2, Paraphrase: e2", True]],
+                                     "paraphrase": ["Source: S, Paraphrase: said roughly this", False], "headShown": not narrow, "keysShown": narrow,
                                      "tlTexts": 16, "tlOverlaps": 0, "tlOutside": 0, "tlWhen": "March 1, 2024",
                                      "custom": ["img", True, True], "custom2": ["mine", "sb-r"]})
 

@@ -39,10 +39,12 @@ def check_source(where: str, item: dict, required: bool) -> list[Issue]:
     src = item.get("source") or {}
     if not isinstance(src, dict):
         return err(f"{where}: source must be an object")
+    issues: list[Issue] = []
+    if "paraphrase" in src and not isinstance(src["paraphrase"], bool):
+        issues += err(f"{where}: source.paraphrase must be true or false")
     missing = [k for k in ("section", "evidence") if not str(src.get(k, "")).strip()]
     if missing:
-        return err(f"{where}: missing source.{', source.'.join(missing)}") if required else []
-    issues: list[Issue] = []
+        return issues + (err(f"{where}: missing source.{', source.'.join(missing)}") if required else [])
     if src.get("url") and not str(src["url"]).startswith(("http://", "https://")):
         issues += err(f"{where}: source.url must start with http")
     if src.get("anchor") and not str(src["anchor"]).startswith("#"):
@@ -363,9 +365,9 @@ def check_table(where: str, fig: dict, post: dict) -> list[Issue]:
         cells = r.get("cells")
         out += list(chain(
             err(f"{w}: has {len(cells) if isinstance(cells, list) else 0} cells, expected {n}") if not isinstance(cells, list) or len(cells) != n else [],
-            check_source(w, r, required=True),
+            check_source(w, r, required=not fig.get("source")),
         ))
-    return out
+    return out + check_source(where, fig, required=False)
 
 
 def check_timeline(where: str, fig: dict, post: dict) -> list[Issue]:

@@ -189,7 +189,7 @@ const prettyDate = (iso) => {
   return d ? d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "";
 };
 const sourceHref = (s, post) => `${s.url || post.post.url}${s.anchor || ""}`;
-const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc(sourceHref(s, post))}" target="_blank" rel="noopener">${esc(s.section)}</a>, <q>${esc(s.evidence)}</q></div>` : "";
+const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc(sourceHref(s, post))}" target="_blank" rel="noopener">${esc(s.section)}</a>, ${s.paraphrase ? `Paraphrase: ${esc(s.evidence)}` : `<q>${esc(s.evidence)}</q>`}</div>` : "";
 const highlight = (title, word) => {
   const i = word ? title.indexOf(word) : -1;
   return i < 0 ? esc(title) : `${esc(title.slice(0, i))}<span class="hl">${esc(word)}</span>${esc(title.slice(i + word.length))}`;

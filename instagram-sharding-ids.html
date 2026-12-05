@@ -179,6 +179,7 @@
   const V = { gapMain: 96, gapCross: 20, padX: 20, top: 52, padB: 36 };    // layers as rows (phones); padB fits a callout below the last row
   const CH_LABEL = 6.9, CH_CALLOUT = 7.2; // approx px per char at 12px Inter
   const LANE_PAD = 14;
+  const LABEL_PX = 14, SUB_PX = 12, MIN_LABEL_PX = 12;   // the svg never upscales; below 12px labels the rows layout takes over
   const calloutW = (text) => text.length * CH_CALLOUT + 22;
   const CALLOUT_MAX_W = calloutW("x".repeat(32));
   const S = '.fig[data-type="architecture"]';
@@ -195,8 +196,9 @@
   ${S} .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
   ${S} .node.inferred rect.box { stroke-dasharray: 2 4; stroke-linecap: round; stroke: var(--ink-40); }
   ${S} .node.inferred:not(.dim) { opacity: .7; }
-  ${S} .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
-  ${S} .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
+  ${S} > svg { margin: 0 auto; }
+  ${S} .node .label { font: 600 ${LABEL_PX}px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
+  ${S} .node .sub { font: 400 ${SUB_PX}px/1 var(--sans); fill: var(--stone); }
   ${S} .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
   ${S} .edge.inferred path { stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
   ${S} .edge.hot path { stroke: var(--blue); stroke-width: 2; }
@@ -331,37 +333,53 @@
     return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}</defs>`;
   };
 
-  // long labels: shrink font until the text fits inside the box
+  // long labels: shrink the font in one step so the text fits inside the box. Text width scales with font size, so
+  // one measure gives the width at full size (a measure-and-retry loop never sees its change under reduced motion,
+  // where every property transitions); re-running after the web font loads can grow a label back.
   const fitNodeText = (svg) => svg.querySelectorAll(".node text").forEach((t) => {
-    const room = NODE_W - 34 - 10;
-    let size = parseFloat(getComputedStyle(t).fontSize);
-    while (t.getComputedTextLength() > room && size > 9) { size -= 0.5; t.style.fontSize = `${size}px`; }
+    const room = NODE_W - 34 - 10, base = t.classList.contains("sub") ? SUB_PX : LABEL_PX;
+    const full = (t.getComputedTextLength() * base) / parseFloat(getComputedStyle(t).fontSize);
+    t.style.fontSize = full > room ? `${Math.max(9, Math.floor((base * room) / full * 2) / 2)}px` : "";
   });
 
   FIGURES.architecture = (fig, ctx) => {
     const sys = ctx.post.system;
-    const L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
+    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
     const pre = `s${ctx.index}-`;
     const show = new Set(fig.show), focus = new Set(fig.focus || []);
     const comps = sys.components.filter((c) => show.has(c.id));
+    const shownLayers = new Set(comps.map((c) => c.layer));
     const edges = fig.edges || [];
-    const callouts = calloutBoxes(fig.callouts || [], L, edges);
-    const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
     const cls = (c) => [focus.has(c.id) && "focus", focus.size && !focus.has(c.id) && "dim", c.confidence === "inferred" && "inferred"].filter(Boolean).join(" ");
 
-    const html = `<svg viewBox="0 0 ${L.width} ${L.height}" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
-      + defsSvg(pre)
-      + L.lanes.map((l, i) => `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
-        <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
-      + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
-      + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
-      + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
-      + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
+    const build = () => {
+      const callouts = calloutBoxes(fig.callouts || [], L, edges);
+      const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
+      // grow the frame to fit stacked callouts; node positions stay as laid out for the page
+      const top = Math.min(0, ...callouts.map((b) => b.y - 4)), bottom = Math.max(L.height, ...callouts.map((b) => b.y + b.h + 4));
+      return `<svg viewBox="0 ${top} ${L.width} ${bottom - top}" style="max-width:${L.width}px" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
+        + defsSvg(pre)
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
+          <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
+        + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
+        + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
+        + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
+        + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
+    };
+    const html = build();
 
     let wired = null;
     const wire = (root) => {
-      const svg = root.querySelector("svg"), detail = root.querySelector(".detail");
+      let svg = root.querySelector("svg");
       if (wired === svg) return svg;
+      // columns that would shrink labels below MIN_LABEL_PX give way to the rows layout
+      const w = svg.getBoundingClientRect().width;
+      if (L.dir === "h" && w > 0 && w * LABEL_PX < L.width * MIN_LABEL_PX) {
+        L = layoutFor(ctx.post, "v");
+        root.innerHTML = build();
+        svg = root.querySelector("svg");
+      }
+      const detail = root.querySelector(".detail");
       wired = svg;
       svg.pauseAnimations();   // loops start paused; the controller starts them when on screen
       fitNodeText(svg);
@@ -1209,8 +1227,8 @@
   };
 })();
 
-// table: options and trade-offs as a Notion-style database. One row per option, its source under
-// the first cell; below 900px every row becomes a card with the column names as labels.
+// table: options and trade-offs as a Notion-style database. One row per option; its source (or the figure's)
+// is a numbered superscript link after the first cell. Below 900px every row becomes a card with the column names as labels.
 (() => {
   const S = '.fig[data-type="table"]';
 
@@ -1221,7 +1239,9 @@
   ${S} .tbl-row > :first-child { font-weight: 600; color: var(--ink); }
   ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fbfbfa; }
   ${S} .tbl-head > :first-child { font-weight: 500; color: var(--stone); }
-  ${S} .tbl-row .src { margin-top: 6px; font-weight: 400; }
+  ${S} .ref { font: 500 11px/1 var(--sans); margin-left: 2px; }
+  ${S} .ref a { color: var(--ink-60); text-decoration: none; }
+  ${S} .ref a:hover { color: var(--blue); }
   ${S} .tbl-row .k { display: none; }
   @media (max-width: 900px) {
     ${S} .tbl-head { display: none; }
@@ -1234,11 +1254,20 @@
 
   FIGURES.table = (fig, ctx) => {
     const { esc } = ctx, n = fig.columns.length;
+    // one number per distinct source, so rows sharing a source share its number
+    const keys = [];
+    const ref = (src) => {
+      if (!src || !src.section) return "";
+      const k = JSON.stringify(src), i = keys.includes(k) ? keys.indexOf(k) : keys.push(k) - 1;
+      const title = `Source: ${src.section}, ${src.paraphrase ? `Paraphrase: ${src.evidence}` : `\u201c${src.evidence}\u201d`}`;
+      const href = `${src.url || ctx.post.post.url}${src.anchor || ""}`;
+      return `<sup class="ref"><a href="${esc(href)}" target="_blank" rel="noopener" title="${esc(title)}" aria-label="${esc(title)}">${i + 1}</a></sup>`;
+    };
     const cols = `minmax(0, 1fr) repeat(${n - 1}, minmax(0, 1.3fr))`;
     const html = `<div class="tbl" role="table" style="--cols:${cols}">`
       + `<div class="tbl-row tbl-head" role="row">${fig.columns.map((c) => `<div role="columnheader">${esc(c)}</div>`).join("")}</div>`
       + fig.rows.map((r) => `<div class="tbl-row" role="row">${r.cells.map((c, j) =>
-        `<div role="cell"><span class="k" aria-hidden="true">${esc(fig.columns[j])}</span>${esc(c)}${j === 0 ? ctx.srcHtml(r.source) : ""}</div>`).join("")}</div>`).join("")
+        `<div role="cell"><span class="k" aria-hidden="true">${esc(fig.columns[j])}</span>${esc(c)}${j === 0 ? ref(r.source || fig.source) : ""}</div>`).join("")}</div>`).join("")
       + `</div>`;
     return { html, frames: 1, show() {} };
   };
@@ -1277,7 +1306,7 @@
 })();
 </script>
 <script>
-const POST = {"schema_version": "2", "post": {"title": "Sharding & IDs at Instagram", "company": "Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "published": "2012-04-17", "author": "Mike Krieger", "highlight": "IDs"}, "question": "How can many separate databases each make new IDs on their own, and still have the IDs sort by time?", "hook": "Instagram packs three things into every 64-bit ID: when it was made, which shard made it, and a counter for IDs made in the same millisecond.", "terms": [{"term": "Shard", "plain": "One slice of the data. Each shard holds part of the rows and makes its own new IDs.", "example": "Shard 7 holds its own share of the rows, and makes IDs only for them.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"term": "Logical shard", "plain": "A numbered slice of data that is not tied to one particular machine.", "example": "The ID says “shard 7”, not “server B”.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"term": "Bit", "plain": "One binary digit. A 64-bit ID is a whole number written with 64 of them, highest first.", "example": "41 bits can count about 2.2 trillion milliseconds.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"term": "Epoch", "plain": "The moment a clock starts counting from.", "example": "The time field counts milliseconds since Instagram's own chosen start date.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}], "steps": [{"id": "needs", "kind": "context", "link": null, "takeaway": "Every ID must be made on any shard, sort by time, stay unique, and fit in 64 bits.", "explain": "Instagram splits its data across many shards, and each shard has to hand out new IDs by itself. The IDs should sort by time, so the newest items can be found by sorting IDs. Each need is met by one part of the ID.", "figure": {"type": "table", "columns": ["Need", "Part of the ID that meets it"], "rows": [{"cells": ["Sort by time", "A 41-bit timestamp, placed first"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"cells": ["Made on any shard", "A 13-bit logical shard ID"], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"cells": ["Unique within one millisecond", "A 10-bit counter that wraps at 1024"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, {"cells": ["Fit in 64 bits", "41 + 13 + 10 = 64 bits"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "layout", "kind": "mechanism", "link": "so", "takeaway": "Each 64-bit ID packs three fields: 41 bits of time, 13 bits of shard, 10 bits of counter.", "explain": "Read the ID from its highest bit to its lowest. First comes the time it was made, in milliseconds since a custom epoch. Then the logical shard that made it. Last, a counter. Each field has a fixed place, so simple bit math can pull the time or the shard back out of any ID.", "figure": {"type": "layout", "total": 64, "fields": [{"label": "Timestamp", "size": 41, "unit": "bits", "description": "Milliseconds since a custom epoch. Being highest, it decides the sort order."}, {"label": "Shard ID", "size": 13, "unit": "bits", "description": "Which logical shard made the ID, not which machine it runs on."}, {"label": "Sequence", "size": 10, "unit": "bits", "description": "A per-shard counter, modulo 1024, that separates IDs made in the same millisecond."}], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "sortable", "kind": "mechanism", "link": "so", "takeaway": "Time fills the highest bits, so an ID made in a later millisecond is always the bigger number.", "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them, as long as the shards' clocks agree.", "figure": {"type": "table", "illustrative": true, "caption_note": "Made-up values; only the order of the fields comes from the post.", "columns": ["Sorted position", "Time field (ms)", "Shard field", "Counter field"], "rows": [{"cells": ["1st", "5,000", "8,000", "900"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"cells": ["2nd: same time and shard, so the counter decides", "5,000", "8,000", "901"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, {"cells": ["3rd: later time wins, even from a smaller shard number", "5,001", "3", "0"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds"}}, {"id": "logical-shards", "kind": "mechanism", "link": "but", "takeaway": "Machines change, so the shard field names a logical shard, not a server, and old IDs stay valid.", "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). The field records which logical shard made the ID, not which machine that shard runs on. So if shard 3 were moved to another database server, every ID it had already made would still name the right shard.", "figure": {"type": "states", "illustrative": true, "caption_note": "A made-up move; the post's point is only that the ID names the shard.", "states": [{"id": "on-a", "label": "Shard 3 on server A", "note": "An ID made here reads 5,000 | 3 | 900."}, {"id": "on-b", "label": "Shard 3 on server B", "note": "The same ID, 5,000 | 3 | 900, still names shard 3."}], "transitions": [{"from": "on-a", "to": "on-b", "label": "shard moved", "confidence": "inferred", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID"}}, {"id": "sequence", "kind": "mechanism", "link": "but", "takeaway": "Two IDs from one shard in the same millisecond would clash, so a per-shard counter breaks the tie.", "explain": "Time and shard bits alone can repeat: one shard can save two rows in the same millisecond. The last 10 bits hold the shard's own counter, which goes up by one per ID and wraps after 1023. That allows up to 1,024 IDs per shard per millisecond, with no shard ever asking another for a number.", "figure": {"type": "sequence", "illustrative": true, "caption_note": "Made-up times and numbers; IDs written as time | shard | counter.", "actors": [{"id": "a", "label": "Save request A"}, {"id": "b", "label": "Save request B"}, {"id": "shard", "label": "Shard 7"}], "messages": [{"from": "a", "to": "shard", "label": "new row at ms 5,000", "kind": "call"}, {"from": "shard", "to": "a", "label": "ID 5,000 | 7 | 900", "kind": "return"}, {"from": "b", "to": "shard", "label": "new row, same millisecond", "kind": "call"}, {"from": "shard", "to": "b", "label": "ID 5,000 | 7 | 901", "kind": "return"}, {"from": "shard", "to": "shard", "label": "after 1023 the counter wraps to 0", "kind": "note"}], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}, "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024"}}], "takeaways": ["Put the time field first when sorting by time is a core access pattern: number order becomes time order.", "Name a logical placement in the ID, not a machine, so the data can move as the system grows.", "A small per-shard counter handles bursts without any coordination between shards."], "unknowns": ["What a shard does if it needs more than 1,024 IDs in one millisecond.", "How logical shards are moved between database servers in practice.", "How closely the shards' clocks agree, which decides how exact the time order is across shards."]};
+const POST = {"schema_version": "2", "post": {"title": "Sharding & IDs at Instagram", "company": "Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "published": "2012-04-17", "author": "Mike Krieger", "highlight": "IDs"}, "question": "How can many separate databases each make new IDs on their own, and still have the IDs sort by time?", "hook": "Instagram packs three things into every 64-bit ID: when it was made, which shard made it, and a counter for IDs made in the same millisecond.", "terms": [{"term": "Shard", "plain": "One slice of the data. Each shard holds part of the rows and makes its own new IDs.", "example": "Shard 7 holds its own share of the rows, and makes IDs only for them.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"term": "Logical shard", "plain": "A numbered slice of data that is not tied to one particular machine.", "example": "The ID says “shard 7”, not “server B”.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"term": "Bit", "plain": "One binary digit. A 64-bit ID is a whole number written with 64 of them, highest first.", "example": "41 bits can count about 2.2 trillion milliseconds.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"term": "Epoch", "plain": "The moment a clock starts counting from.", "example": "The time field counts milliseconds since Instagram's own chosen start date.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}], "steps": [{"id": "needs", "kind": "context", "link": null, "takeaway": "Every ID must be made on any shard, sort by time, stay unique, and fit in 64 bits.", "explain": "Instagram splits its data across many shards, and each shard has to hand out new IDs by itself. The IDs should sort by time, so the newest items can be found by sorting IDs. Each need is met by one part of the ID.", "figure": {"type": "table", "columns": ["Need", "Part of the ID that meets it"], "rows": [{"cells": ["Sort by time", "A 41-bit timestamp, placed first"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"cells": ["Made on any shard", "A 13-bit logical shard ID"], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"cells": ["Unique within one millisecond", "A 10-bit counter that wraps at 1024"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, {"cells": ["Fit in 64 bits", "41 + 13 + 10 = 64 bits"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "layout", "kind": "mechanism", "link": "so", "takeaway": "Each 64-bit ID packs three fields: 41 bits of time, 13 bits of shard, 10 bits of counter.", "explain": "Read the ID from its highest bit to its lowest. First comes the time it was made, in milliseconds since a custom epoch. Then the logical shard that made it. Last, a counter. Each field has a fixed place, so simple bit math can pull the time or the shard back out of any ID.", "figure": {"type": "layout", "total": 64, "fields": [{"label": "Timestamp", "size": 41, "unit": "bits", "description": "Milliseconds since a custom epoch. Being highest, it decides the sort order."}, {"label": "Shard ID", "size": 13, "unit": "bits", "description": "Which logical shard made the ID, not which machine it runs on."}, {"label": "Sequence", "size": 10, "unit": "bits", "description": "A per-shard counter, modulo 1024, that separates IDs made in the same millisecond."}], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "sortable", "kind": "mechanism", "link": "so", "takeaway": "Time fills the highest bits, so an ID made in a later millisecond is always the bigger number.", "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them, as long as the shards' clocks agree.", "figure": {"type": "table", "illustrative": true, "caption_note": "Made-up values; only the order of the fields comes from the post.", "columns": ["Sorted position", "Time field (ms)", "Shard field", "Counter field"], "rows": [{"cells": ["1st", "5,000", "8,000", "900"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"cells": ["2nd: same time and shard, so the counter decides", "5,000", "8,000", "901"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, {"cells": ["3rd: later time wins, even from a smaller shard number", "5,001", "3", "0"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "logical-shards", "kind": "mechanism", "link": "but", "takeaway": "Machines change, so the shard field names a logical shard, not a server, and old IDs stay valid.", "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). The field records which logical shard made the ID, not which machine that shard runs on. So if shard 3 were moved to another database server, every ID it had already made would still name the right shard.", "figure": {"type": "states", "illustrative": true, "caption_note": "A made-up move; the post's point is only that the ID names the shard.", "states": [{"id": "on-a", "label": "Shard 3 on server A", "note": "An ID made here reads 5,000 | 3 | 900."}, {"id": "on-b", "label": "Shard 3 on server B", "note": "The same ID, 5,000 | 3 | 900, still names shard 3."}], "transitions": [{"from": "on-a", "to": "on-b", "label": "shard moved", "confidence": "inferred", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"id": "sequence", "kind": "mechanism", "link": "but", "takeaway": "Two IDs from one shard in the same millisecond would clash, so a per-shard counter breaks the tie.", "explain": "Time and shard bits alone can repeat: one shard can save two rows in the same millisecond. The last 10 bits hold the shard's own counter, which goes up by one per ID and wraps after 1023. That allows up to 1,024 IDs per shard per millisecond, with no shard ever asking another for a number.", "figure": {"type": "sequence", "illustrative": true, "caption_note": "Made-up times and numbers; IDs written as time | shard | counter.", "actors": [{"id": "a", "label": "Save request A"}, {"id": "b", "label": "Save request B"}, {"id": "shard", "label": "Shard 7"}], "messages": [{"from": "a", "to": "shard", "label": "new row at ms 5,000", "kind": "call"}, {"from": "shard", "to": "a", "label": "ID 5,000 | 7 | 900", "kind": "return"}, {"from": "b", "to": "shard", "label": "new row, same millisecond", "kind": "call"}, {"from": "shard", "to": "b", "label": "ID 5,000 | 7 | 901", "kind": "return"}, {"from": "shard", "to": "shard", "label": "after 1023 the counter wraps to 0", "kind": "note"}], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}], "takeaways": ["Put the time field first when sorting by time is a core access pattern: number order becomes time order.", "Name a logical placement in the ID, not a machine, so the data can move as the system grows.", "A small per-shard counter handles bursts without any coordination between shards."], "unknowns": ["What a shard does if it needs more than 1,024 IDs in one millisecond.", "How logical shards are moved between database servers in practice.", "How closely the shards' clocks agree, which decides how exact the time order is across shards."]};
 
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
 const LIGHT_KINDS = new Set(["mechanism", "result"]);   // dark pills take white text
@@ -1295,7 +1324,7 @@ const prettyDate = (iso) => {
   return d ? d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "";
 };
 const sourceHref = (s, post) => `${s.url || post.post.url}${s.anchor || ""}`;
-const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc(sourceHref(s, post))}" target="_blank" rel="noopener">${esc(s.section)}</a>, <q>${esc(s.evidence)}</q></div>` : "";
+const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc(sourceHref(s, post))}" target="_blank" rel="noopener">${esc(s.section)}</a>, ${s.paraphrase ? `Paraphrase: ${esc(s.evidence)}` : `<q>${esc(s.evidence)}</q>`}</div>` : "";
 const highlight = (title, word) => {
   const i = word ? title.indexOf(word) : -1;
   return i < 0 ? esc(title) : `${esc(title.slice(0, i))}<span class="hl">${esc(word)}</span>${esc(title.slice(i + word.length))}`;

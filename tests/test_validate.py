@@ -191,6 +191,16 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(self.fig_errors(t(3)), [])
         self.assertTrue(any("cells" in m for m in self.fig_errors(t(2))))
 
+    def test_table_figure_source_makes_row_sources_optional(self):
+        t = lambda **kw: {"type": "table", "columns": ["A", "B"], "rows": [{"cells": ["x", "y"]}], **kw}
+        self.assertTrue(any("source" in m for m in self.fig_errors(t())))
+        self.assertEqual(self.fig_errors(t(source=SRC)), [])
+
+    def test_paraphrase_must_be_boolean(self):
+        t = lambda src: {"type": "table", "columns": ["A", "B"], "rows": [{"cells": ["x", "y"], "source": src}]}
+        self.assertEqual(self.fig_errors(t(dict(SRC, paraphrase=True))), [])
+        self.assertTrue(any("paraphrase" in m for m in self.fig_errors(t(dict(SRC, paraphrase="yes")))))
+
     def test_timeline_limits(self):
         ev = {"when": "2024", "label": "L", "source": SRC}
         t = lambda n, e=ev: {"type": "timeline", "events": [e] * n}

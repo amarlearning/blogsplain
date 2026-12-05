@@ -6,6 +6,7 @@
   const V = { gapMain: 96, gapCross: 20, padX: 20, top: 52, padB: 36 };    // layers as rows (phones); padB fits a callout below the last row
   const CH_LABEL = 6.9, CH_CALLOUT = 7.2; // approx px per char at 12px Inter
   const LANE_PAD = 14;
+  const LABEL_PX = 14, SUB_PX = 12, MIN_LABEL_PX = 12;   // the svg never upscales; below 12px labels the rows layout takes over
   const calloutW = (text) => text.length * CH_CALLOUT + 22;
   const CALLOUT_MAX_W = calloutW("x".repeat(32));
   const S = '.fig[data-type="architecture"]';
@@ -22,8 +23,9 @@
   ${S} .node:focus-visible rect.box { stroke: var(--blue); stroke-width: 2.5; }
   ${S} .node.inferred rect.box { stroke-dasharray: 2 4; stroke-linecap: round; stroke: var(--ink-40); }
   ${S} .node.inferred:not(.dim) { opacity: .7; }
-  ${S} .node .label { font: 600 16px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
-  ${S} .node .sub { font: 400 13px/1 var(--sans); fill: var(--stone); }
+  ${S} > svg { margin: 0 auto; }
+  ${S} .node .label { font: 600 ${LABEL_PX}px/1 var(--sans); fill: var(--ink); letter-spacing: -.01em; }
+  ${S} .node .sub { font: 400 ${SUB_PX}px/1 var(--sans); fill: var(--stone); }
   ${S} .edge path { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
   ${S} .edge.inferred path { stroke-dasharray: 2 4; stroke-linecap: round; opacity: .7; }
   ${S} .edge.hot path { stroke: var(--blue); stroke-width: 2; }
@@ -158,37 +160,53 @@
     return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}</defs>`;
   };
 
-  // long labels: shrink font until the text fits inside the box
+  // long labels: shrink the font in one step so the text fits inside the box. Text width scales with font size, so
+  // one measure gives the width at full size (a measure-and-retry loop never sees its change under reduced motion,
+  // where every property transitions); re-running after the web font loads can grow a label back.
   const fitNodeText = (svg) => svg.querySelectorAll(".node text").forEach((t) => {
-    const room = NODE_W - 34 - 10;
-    let size = parseFloat(getComputedStyle(t).fontSize);
-    while (t.getComputedTextLength() > room && size > 9) { size -= 0.5; t.style.fontSize = `${size}px`; }
+    const room = NODE_W - 34 - 10, base = t.classList.contains("sub") ? SUB_PX : LABEL_PX;
+    const full = (t.getComputedTextLength() * base) / parseFloat(getComputedStyle(t).fontSize);
+    t.style.fontSize = full > room ? `${Math.max(9, Math.floor((base * room) / full * 2) / 2)}px` : "";
   });
 
   FIGURES.architecture = (fig, ctx) => {
     const sys = ctx.post.system;
-    const L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
+    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
     const pre = `s${ctx.index}-`;
     const show = new Set(fig.show), focus = new Set(fig.focus || []);
     const comps = sys.components.filter((c) => show.has(c.id));
+    const shownLayers = new Set(comps.map((c) => c.layer));
     const edges = fig.edges || [];
-    const callouts = calloutBoxes(fig.callouts || [], L, edges);
-    const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
     const cls = (c) => [focus.has(c.id) && "focus", focus.size && !focus.has(c.id) && "dim", c.confidence === "inferred" && "inferred"].filter(Boolean).join(" ");
 
-    const html = `<svg viewBox="0 0 ${L.width} ${L.height}" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
-      + defsSvg(pre)
-      + L.lanes.map((l, i) => `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
-        <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
-      + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
-      + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
-      + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
-      + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
+    const build = () => {
+      const callouts = calloutBoxes(fig.callouts || [], L, edges);
+      const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
+      // grow the frame to fit stacked callouts; node positions stay as laid out for the page
+      const top = Math.min(0, ...callouts.map((b) => b.y - 4)), bottom = Math.max(L.height, ...callouts.map((b) => b.y + b.h + 4));
+      return `<svg viewBox="0 ${top} ${L.width} ${bottom - top}" style="max-width:${L.width}px" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
+        + defsSvg(pre)
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
+          <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
+        + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
+        + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
+        + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
+        + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
+    };
+    const html = build();
 
     let wired = null;
     const wire = (root) => {
-      const svg = root.querySelector("svg"), detail = root.querySelector(".detail");
+      let svg = root.querySelector("svg");
       if (wired === svg) return svg;
+      // columns that would shrink labels below MIN_LABEL_PX give way to the rows layout
+      const w = svg.getBoundingClientRect().width;
+      if (L.dir === "h" && w > 0 && w * LABEL_PX < L.width * MIN_LABEL_PX) {
+        L = layoutFor(ctx.post, "v");
+        root.innerHTML = build();
+        svg = root.querySelector("svg");
+      }
+      const detail = root.querySelector(".detail");
       wired = svg;
       svg.pauseAnimations();   // loops start paused; the controller starts them when on screen
       fitNodeText(svg);

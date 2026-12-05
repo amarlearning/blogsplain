@@ -17,7 +17,8 @@
       "example": "Shard 7 holds its own share of the rows, and makes IDs only for them.",
       "source": {
         "section": "ID structure",
-        "evidence": "13 bits represent the logical shard ID"
+        "evidence": "13 bits represent the logical shard ID",
+        "paraphrase": true
       }
     },
     {
@@ -26,7 +27,8 @@
       "example": "The ID says “shard 7”, not “server B”.",
       "source": {
         "section": "ID structure",
-        "evidence": "13 bits represent the logical shard ID"
+        "evidence": "13 bits represent the logical shard ID",
+        "paraphrase": true
       }
     },
     {
@@ -35,7 +37,8 @@
       "example": "41 bits can count about 2.2 trillion milliseconds.",
       "source": {
         "section": "ID structure",
-        "evidence": "41 bits for time in milliseconds"
+        "evidence": "41 bits for time in milliseconds",
+        "paraphrase": true
       }
     },
     {
@@ -44,7 +47,8 @@
       "example": "The time field counts milliseconds since Instagram's own chosen start date.",
       "source": {
         "section": "ID structure",
-        "evidence": "41 bits for time in milliseconds"
+        "evidence": "41 bits for time in milliseconds",
+        "paraphrase": true
       }
     }
   ],
@@ -69,7 +73,8 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "41 bits for time in milliseconds"
+              "evidence": "41 bits for time in milliseconds",
+              "paraphrase": true
             }
           },
           {
@@ -79,7 +84,8 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "13 bits represent the logical shard ID"
+              "evidence": "13 bits represent the logical shard ID",
+              "paraphrase": true
             }
           },
           {
@@ -89,7 +95,8 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "10 bits auto-incrementing sequence, modulus 1024"
+              "evidence": "10 bits auto-incrementing sequence, modulus 1024",
+              "paraphrase": true
             }
           },
           {
@@ -99,14 +106,16 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "41 bits for time in milliseconds"
+              "evidence": "41 bits for time in milliseconds",
+              "paraphrase": true
             }
           }
         ]
       },
       "source": {
         "section": "ID structure",
-        "evidence": "41 bits for time in milliseconds"
+        "evidence": "41 bits for time in milliseconds",
+        "paraphrase": true
       }
     },
     {
@@ -140,12 +149,14 @@
         ],
         "source": {
           "section": "ID structure",
-          "evidence": "41 bits for time in milliseconds"
+          "evidence": "41 bits for time in milliseconds",
+          "paraphrase": true
         }
       },
       "source": {
         "section": "ID structure",
-        "evidence": "41 bits for time in milliseconds"
+        "evidence": "41 bits for time in milliseconds",
+        "paraphrase": true
       }
     },
     {
@@ -174,7 +185,8 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "41 bits for time in milliseconds"
+              "evidence": "41 bits for time in milliseconds",
+              "paraphrase": true
             }
           },
           {
@@ -186,7 +198,8 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "10 bits auto-incrementing sequence, modulus 1024"
+              "evidence": "10 bits auto-incrementing sequence, modulus 1024",
+              "paraphrase": true
             }
           },
           {
@@ -198,14 +211,16 @@
             ],
             "source": {
               "section": "ID structure",
-              "evidence": "41 bits for time in milliseconds"
+              "evidence": "41 bits for time in milliseconds",
+              "paraphrase": true
             }
           }
         ]
       },
       "source": {
         "section": "ID structure",
-        "evidence": "41 bits for time in milliseconds"
+        "evidence": "41 bits for time in milliseconds",
+        "paraphrase": true
       }
     },
     {
@@ -238,18 +253,21 @@
             "confidence": "inferred",
             "source": {
               "section": "ID structure",
-              "evidence": "13 bits represent the logical shard ID"
+              "evidence": "13 bits represent the logical shard ID",
+              "paraphrase": true
             }
           }
         ],
         "source": {
           "section": "ID structure",
-          "evidence": "13 bits represent the logical shard ID"
+          "evidence": "13 bits represent the logical shard ID",
+          "paraphrase": true
         }
       },
       "source": {
         "section": "ID structure",
-        "evidence": "13 bits represent the logical shard ID"
+        "evidence": "13 bits represent the logical shard ID",
+        "paraphrase": true
       }
     },
     {
@@ -310,12 +328,14 @@
         ],
         "source": {
           "section": "ID structure",
-          "evidence": "10 bits auto-incrementing sequence, modulus 1024"
+          "evidence": "10 bits auto-incrementing sequence, modulus 1024",
+          "paraphrase": true
         }
       },
       "source": {
         "section": "ID structure",
-        "evidence": "10 bits auto-incrementing sequence, modulus 1024"
+        "evidence": "10 bits auto-incrementing sequence, modulus 1024",
+        "paraphrase": true
       }
     }
   ],
