@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>blogsplain: hard engineering posts, taught one figure at a time</title>
-<meta name="description" content="An agent skill that turns a dense engineering blog post into one page that teaches it, step by step, with animated figures and every fact quoted from the post. Works with Claude Code, Codex, Cursor and Gemini CLI.">
+<meta name="description" content="An agent skill that turns a dense engineering blog post into one page that teaches it, step by step, with animated figures and every fact quoted from the post. For Claude Code, Codex, Cursor and Gemini CLI.">
 <link rel="canonical" href="https://amarpandey.me/blogsplain/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="blogsplain: hard engineering posts, taught one figure at a time">
-<meta property="og:description" content="Paste a link to an engineering post. Get back one page that teaches it, step by step, with animated figures.">
+<meta property="og:description" content="An agent skill that turns an engineering blog post into a visual lesson.">
 <meta property="og:url" content="https://amarpandey.me/blogsplain/">
 <meta property="og:image" content="https://amarpandey.me/blogsplain/docs/img/social.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -39,74 +39,65 @@
   a { color: var(--blue); text-decoration: none; }
   a:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-  .page { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
-  .hl { background: var(--peach); border-radius: 9999px; padding: 0 .24em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .page { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+  .hl { background: var(--peach); border-radius: 9999px; padding: 0 .2em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
   /* ---- nav ---- */
-  .nav { height: 64px; display: flex; align-items: center; gap: 32px; }
+  .nav { height: 72px; display: flex; align-items: center; justify-content: space-between; }
   .brand { font: 600 18px/1 var(--sans); letter-spacing: -.02em; color: var(--ink); }
   .brand:hover { text-decoration: none; }
-  .brand .hl { padding: 0 .2em; }
-  .nav-links { display: flex; gap: 24px; margin-right: auto; }
-  .nav-links a { font-size: 14px; color: var(--ink-60); transition: color var(--ease); }
+  .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; }
+  .nav-links a { color: var(--ink-60); transition: color var(--ease); }
   .nav-links a:hover { color: var(--ink); text-decoration: none; }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 10px 16px; font: 500 15px/20px var(--sans); white-space: nowrap; cursor: pointer; transition: background var(--ease), color var(--ease), transform 120ms ease; }
-  .btn:hover { text-decoration: none; }
-  .btn:active { transform: scale(.98); }
-  .btn-primary { background: var(--blue); color: #fff; }
-  .btn-primary:hover { background: var(--blue-dark); }
-  .btn-outline { border: 1px solid var(--ink-20); background: transparent; color: var(--ink-95); padding: 6px 12px; font-size: 14px; }
-  .btn-outline:hover { background: var(--white); }
-  .btn-text { background: transparent; color: var(--ink-95); padding: 10px 12px; }
-  .btn-text:hover { background: rgba(0,0,0,.05); }
-  .btn svg { width: 16px; height: 16px; flex: none; }
+  .gh { display: inline-flex; align-items: center; gap: 8px; }
+  .gh svg { width: 16px; height: 16px; }
 
-  /* ---- hero ---- */
-  .hero { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 56px; align-items: end; padding-top: 72px; padding-bottom: 48px; }
-  .hero h1 { font: 600 clamp(44px, 6.4vw, 84px)/1.0 var(--sans); letter-spacing: -.045em; color: var(--ink); margin: 0; text-wrap: balance; }
-  .hero-side p { font: 400 clamp(18px, 1.6vw, 21px)/1.5 var(--serif); color: var(--ink); margin: 0 0 24px; text-wrap: pretty; }
-  .hero-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .hero-side .agents { margin: 16px 0 0; font-family: var(--sans); font-size: 13px; color: var(--stone); }
+  /* ---- hero: what it is, and the install command as the action ---- */
+  .hero { text-align: center; padding: 96px 0 64px; }
+  .hero h1 { font: 600 clamp(44px, 6.6vw, 80px)/1.04 var(--sans); letter-spacing: -.045em; color: var(--ink); margin: 0 auto; max-width: 13em; text-wrap: balance; }
+  .hero .sub { font: 400 clamp(19px, 1.8vw, 22px)/1.5 var(--serif); color: var(--graphite); margin: 24px auto 40px; max-width: 30em; text-wrap: balance; }
+  .cmd { display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; padding: 8px 8px 8px 20px; background: var(--midnight); border-radius: 12px; text-align: left; }
+  .cmd .prompt { color: rgba(255,255,255,.55); font: 400 15px/1 var(--mono); user-select: none; }
+  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font: 400 15px/40px var(--mono); color: #fff; }
+  .cmd code::-webkit-scrollbar { display: none; }
+  .copy { flex: none; border: 0; border-radius: 8px; padding: 10px 16px; background: var(--blue); color: #fff; font: 500 14px/20px var(--sans); cursor: pointer; transition: background var(--ease), transform 120ms ease; }
+  .copy:hover { background: var(--blue-dark); }
+  .copy:active { transform: scale(.97); }
+  .hero .alt { margin: 16px 0 0; font-size: 14px; color: var(--graphite); }
+  .hero .alt a { color: var(--ink-60); text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 3px; }
+  .hero .alt a:hover { color: var(--blue); }
 
-  /* ---- the player: the real Discord lesson, step by step ---- */
-  .wide { max-width: 1360px; margin: 0 auto; padding: 0 32px; }
-  .player { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
-  .post { position: sticky; top: 24px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: var(--stone); }
-  .post-url { display: flex; align-items: center; gap: 8px; font: 500 12px/16px var(--sans); color: var(--stone); margin: 0 0 16px; }
-  .post-url::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5865f2; }
-  .post .post-title { font: 600 18px/1.25 var(--sans); letter-spacing: -.01em; color: var(--ink); margin: 0 0 4px; }
-  .post .by { font-size: 12px; margin: 0 0 20px; }
-  .post .sec { font: 600 13px/1.3 var(--sans); color: var(--ink-60); margin: 0 0 12px; transition: opacity var(--ease); }
-  .bars { display: grid; gap: 8px; margin: 0 0 12px; }
-  .bars i { display: block; height: 8px; border-radius: 4px; background: rgba(0,0,0,.07); }
-  .quote { font: 400 15px/1.55 var(--serif); color: var(--ink); margin: 0 0 12px; transition: opacity var(--ease); }
-  .quote mark { background: var(--peach); color: inherit; border-radius: 4px; padding: 1px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .post-foot { margin: 16px -20px -20px; padding: 12px 20px; border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; color: var(--stone); background: #fbfbfa; border-radius: 0 0 12px 12px; }
-
-  .lesson { background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-  .track { display: flex; gap: 4px; padding: 16px 24px 0; }
+  /* ---- the product shot: a real lesson in a window ---- */
+  .shot { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+  .window { background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 24px 48px -24px rgba(0,0,0,.16); }
+  .chrome { display: flex; align-items: center; gap: 16px; height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); background: #fbfbfa; }
+  .dots { display: flex; gap: 8px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,.1); }
+  .url { flex: 1; max-width: 440px; margin: 0 auto; transform: translateX(-34px); text-align: center; font: 400 13px/28px var(--sans); color: var(--stone); background: rgba(0,0,0,.04); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; }
+  .track { display: flex; gap: 4px; padding: 20px 40px 0; }
   .track button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; cursor: pointer; }
   .track button span { display: block; height: 6px; border-radius: 3px; background: var(--kc); opacity: .28; transition: opacity var(--ease), transform var(--ease); }
   .track button:hover span { opacity: .6; }
   .track button[aria-current="step"] span { opacity: 1; transform: scaleY(1.34); }
-  .lesson-top { display: flex; align-items: center; gap: 8px; padding: 16px 16px 0 24px; }
-  .lesson-top .meta { margin-right: auto; }
-  .lesson-top .btn { padding: 6px 12px; font-size: 14px; line-height: 20px; }
-  .lesson-top .btn-outline { border-color: var(--line-strong); }
-  .lesson-body { padding: 4px 24px 24px; }
-  .meta { display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
+  .lesson-top { display: flex; align-items: center; gap: 8px; padding: 16px 32px 0 40px; }
+  .meta { display: flex; align-items: center; gap: 8px; margin-right: auto; font: 500 13px/1 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
   .pill { display: inline-block; border-radius: 9999px; padding: 4px 8px; font: 600 12px/16px var(--sans); color: var(--ink); background: var(--kc); }
   .pill.light { color: #fff; }
-  .connector { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; font: italic 400 20px/1 var(--serif); color: var(--ink); }
+  .step-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--white); color: var(--ink-95); cursor: pointer; transition: background var(--ease), border-color var(--ease); }
+  .step-btn:hover { background: var(--canvas); }
+  .step-btn:disabled { opacity: .35; cursor: default; background: var(--white); }
+  .step-btn svg { width: 16px; height: 16px; }
+  .lesson-body { padding: 4px 40px 40px; }
+  .connector { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; font: italic 400 20px/1.3 var(--serif); color: var(--ink); }
   .connector::before { content: ""; width: 24px; height: 3px; border-radius: 9999px; background: var(--signal-blue); }
   .connector.but::before { background: var(--coral); }
   .connector[hidden] { display: none; }
-  .lesson h2 { font: 600 clamp(21px, 2.2vw, 26px)/1.25 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; text-wrap: balance; }
+  .lesson-body h2 { font: 600 clamp(22px, 2.4vw, 28px)/1.3 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; max-width: 30em; text-wrap: balance; }
   .explain { margin: 0; font-size: 16px; line-height: 1.6; color: var(--graphite); max-width: 64ch; text-wrap: pretty; }
   .swap { transition: opacity 160ms ease, transform 160ms ease; }
   .swap.out { opacity: 0; transform: translateY(4px); }
 
-  .fig-card { margin: 20px 0 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .fig-card { margin: 24px 0 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .fig { position: relative; padding: 16px; min-width: 0; min-height: 200px; }
   .fig > svg { display: block; width: 100%; height: auto; }
   .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 var(--mono); }
@@ -116,115 +107,78 @@
   .tag { display: inline-block; border-radius: 9999px; padding: 4px 8px; font: 500 12px/16px var(--sans); background: var(--sky-tint); color: var(--blue); }
   .fig-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
   .fig-controls[hidden] { display: none; }
-  .fig-controls .btn { padding: 6px 12px; font-size: 13px; line-height: 20px; }
-  .btn:disabled { opacity: .35; cursor: default; background: transparent; }
+  .fig-controls button { border: 0; border-radius: 8px; padding: 6px 12px; background: transparent; color: var(--ink-95); font: 500 13px/20px var(--sans); cursor: pointer; transition: background var(--ease); }
+  .fig-controls button:hover { background: rgba(0,0,0,.05); }
+  .fig-controls button:disabled { opacity: .35; cursor: default; background: transparent; }
   .fig-controls output { font-size: 13px; color: var(--stone); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
   .src { font-size: 13px; line-height: 1.45; color: var(--stone); }
   .src a { color: var(--ink-60); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 2px; }
   .src q { font-family: var(--serif); font-size: 14px; color: var(--graphite); }
-  .lesson-nav { display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 24px; border-top: 1px solid var(--line); }
-  .lesson-nav .where { margin-right: auto; font-size: 13px; color: var(--stone); }
-  .lesson-nav .where a { color: var(--ink-60); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 2px; }
-  .static-shot { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  .step-src { margin-top: 16px; }
+  .static-shot { display: block; width: 100%; height: auto; }
+  .caption { margin: 16px 0 0; text-align: center; font-size: 14px; color: var(--graphite); }
+  .caption a { color: var(--ink-60); text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 3px; }
 
-  /* ---- sections ---- */
-  .section { padding-top: 112px; }
-  .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: end; margin-bottom: 32px; }
-  .head h2 { font: 600 clamp(30px, 3.8vw, 44px)/1.08 var(--sans); letter-spacing: -.035em; color: var(--ink); margin: 0; text-wrap: balance; }
-  .head p { font: 400 18px/1.6 var(--serif); color: var(--graphite); margin: 0; max-width: 34em; }
+  /* ---- three statements ---- */
+  .points { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; padding-top: 128px; }
+  .points h3 { font: 600 18px/1.35 var(--sans); letter-spacing: -.01em; color: var(--ink); margin: 0 0 8px; }
+  .points p { margin: 0; font: 400 17px/1.6 var(--serif); color: var(--graphite); }
 
-  /* get started: a real sequence, so it is numbered */
-  .steps3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1.35fr 1fr 1fr; border-top: 1px solid var(--line-strong); }
-  .steps3 li { padding: 24px 32px 0 0; min-width: 0; }
-  .steps3 li + li { padding-left: 32px; border-left: 1px solid var(--line); }
-  .n { font: 500 13px/1 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
-  .steps3 h3 { font: 600 20px/1.3 var(--sans); letter-spacing: -.015em; color: var(--ink); margin: 12px 0 8px; }
-  .steps3 p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--graphite); }
-  .cmd { display: flex; align-items: center; gap: 8px; margin: 16px 0 12px; padding: 4px 4px 4px 16px; background: var(--midnight); border-radius: 10px; }
-  .cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; font: 400 14px/40px var(--mono); color: #fff; }
-  .cmd code::-webkit-scrollbar { display: none; }
-  .copy { flex: none; border: 0; border-radius: 6px; padding: 6px 10px; background: rgba(255,255,255,.1); color: #fff; font: 500 13px/20px var(--sans); cursor: pointer; transition: background var(--ease); }
-  .copy:hover { background: rgba(255,255,255,.18); }
-  .steps3 details { font-size: 14px; color: var(--graphite); }
-  .steps3 summary { cursor: pointer; color: var(--ink-60); }
-  .steps3 details .cmd { margin: 12px 0 8px; }
-  .steps3 details code { font-size: 13px; }
-  .ask { margin: 16px 0 0; padding: 12px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 12px 12px 12px 4px; font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
-  .ask a { color: var(--blue); }
-  .file { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; padding: 12px 16px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; font: 500 14px/1.3 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
-  .file svg { flex: none; width: 18px; height: 18px; color: var(--stone); }
-  .file small { display: block; font-weight: 400; font-size: 12px; color: var(--stone); }
+  /* ---- install ---- */
+  .install { padding-top: 128px; }
+  .install h2 { font: 600 clamp(30px, 3.8vw, 44px)/1.15 var(--sans); letter-spacing: -.035em; color: var(--ink); margin: 0 0 8px; }
+  .install > p { margin: 0 0 32px; font: 400 18px/1.5 var(--serif); color: var(--graphite); }
+  .panel { background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs button { border: 0; border-radius: 8px; padding: 8px 16px; background: transparent; color: var(--ink-60); font: 500 14px/20px var(--sans); white-space: nowrap; cursor: pointer; transition: background var(--ease), color var(--ease); }
+  .tabs button:hover { color: var(--ink); background: rgba(0,0,0,.04); }
+  .tabs button[aria-selected="true"] { background: var(--canvas); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .tab-body { padding: 32px; }
+  .tab-body ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+  .tab-body li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+  .tab-body .n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); font: 500 12px/1 var(--sans); color: var(--ink-60); font-variant-numeric: tabular-nums; }
+  .tab-body h3 { font: 600 16px/24px var(--sans); color: var(--ink); margin: 0 0 4px; }
+  .tab-body p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--graphite); }
+  .tab-body .cmd { max-width: none; margin: 12px 0 0; }
+  .tab-body .cmd code { font-size: 14px; }
+  .tab-body .copy { background: rgba(255,255,255,.12); }
+  .tab-body .copy:hover { background: rgba(255,255,255,.2); }
+  .tab-body code.inline { font: 400 14px/1.5 var(--mono); background: rgba(0,0,0,.05); border-radius: 4px; padding: 2px 6px; }
+  .ask { margin: 12px 0 0; padding: 12px 16px; background: var(--canvas); border-radius: 12px 12px 12px 4px; font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+  .needs { margin: 32px 0 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--graphite); }
 
-  /* examples: a list, not a card grid */
-  .examples { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); }
-  .examples a { display: grid; grid-template-columns: 140px minmax(0, 1fr) 180px; gap: 32px; align-items: baseline; padding: 28px 0; border-bottom: 1px solid var(--line); color: inherit; transition: background var(--ease); }
-  .examples a:hover { text-decoration: none; background: rgba(255,255,255,.6); }
-  .examples .co { font: 500 14px/1.4 var(--sans); color: var(--ink-60); }
-  .examples h3 { font: 600 clamp(22px, 2.4vw, 28px)/1.2 var(--sans); letter-spacing: -.025em; color: var(--ink); margin: 0 0 8px; }
-  .examples .q { font: 400 17px/1.5 var(--serif); color: var(--graphite); margin: 0; max-width: 40em; }
-  .examples .m { font-size: 13px; line-height: 1.5; color: var(--stone); font-variant-numeric: tabular-nums; }
-  .examples .open { display: block; margin-top: 8px; font: 500 14px/1 var(--sans); color: var(--blue); }
-
-  /* accurate by design */
-  .trust { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
-  .rules { list-style: none; margin: 0; padding: 0; }
-  .rules li { padding: 16px 0; border-top: 1px solid var(--line); }
-  .rules li:first-child { border-top: 0; padding-top: 0; }
-  .rules strong { display: block; font: 600 16px/1.4 var(--sans); color: var(--ink); margin-bottom: 4px; }
-  .rules span { font-size: 15px; line-height: 1.55; color: var(--graphite); }
-  .specimen { background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-  .specimen .row { display: grid; grid-template-columns: 136px minmax(0, 1fr); gap: 20px; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line); }
-  .specimen svg { width: 136px; height: 40px; display: block; overflow: visible; }
-  .specimen .lbl { font: 600 14px/1.35 var(--sans); color: var(--ink); margin: 0 0 4px; }
-  .specimen .row .src q { font-size: 15px; }
-  .term-out { margin: 0; padding: 20px 24px; background: var(--midnight); color: rgba(255,255,255,.72); font: 400 13px/1.7 var(--mono); overflow-x: auto; white-space: pre; }
-  .term-out .err { color: #ff8a78; }
-  .term-out .ok { color: #8cc8ff; }
-  .term-out .p { color: rgba(255,255,255,.45); }
-
-  /* closing */
-  .closing { margin-top: 112px; padding: 56px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; }
-  .closing h2 { font: 600 clamp(28px, 3.4vw, 40px)/1.1 var(--sans); letter-spacing: -.035em; color: var(--ink); margin: 0 0 8px; text-wrap: balance; }
-  .closing p { margin: 0; font: 400 18px/1.5 var(--serif); color: var(--graphite); }
-  footer { padding-top: 40px; padding-bottom: 56px; display: flex; gap: 24px; flex-wrap: wrap; font-size: 13px; color: var(--stone); }
+  footer { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 128px; padding: 32px 0 56px; border-top: 1px solid var(--line); font-size: 13px; color: var(--graphite); }
   footer p { margin: 0 auto 0 0; }
   footer a { color: var(--ink-60); }
 
   /* one entrance on load */
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .hero > *, .player { animation: rise 600ms cubic-bezier(.22, 1, .36, 1) both; }
-  .hero-side { animation-delay: 80ms !important; }
-  .player { animation-delay: 160ms; }
+  .hero > *, .shot { animation: rise 640ms cubic-bezier(.22, 1, .36, 1) both; }
+  .hero .sub { animation-delay: 60ms; }
+  .hero .cmd, .hero .alt { animation-delay: 120ms; }
+  .shot { animation-delay: 200ms; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
   }
 
-  @media (max-width: 1000px) {
-    .player { grid-template-columns: minmax(0, 1fr); }
-    .post { position: static; }
-    .post .bars, .post .by { display: none; }
-  }
   @media (max-width: 900px) {
-    .page, .wide { padding: 0 16px; }
-    .nav-links { display: none; }
-    .nav { justify-content: space-between; }
-    .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 40px; padding-bottom: 32px; }
-    .head, .trust { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .trust { gap: 32px; }
-    .section { padding-top: 72px; }
-    .steps3 { grid-template-columns: minmax(0, 1fr); }
-    .steps3 li, .steps3 li + li { padding: 24px 0; border-left: 0; border-top: 1px solid var(--line); }
-    .steps3 li:first-child { border-top: 0; }
-    .examples a { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 24px 0; }
-    .lesson-body { padding: 4px 16px 16px; }
-    .track { padding: 12px 16px 0; }
+    .page, .shot { padding: 0 16px; }
+    .nav-links .hide-sm { display: none; }
+    .hero { padding: 56px 0 40px; }
+    .hero .sub { margin: 16px auto 28px; }
+    .cmd { padding-left: 16px; }
+    .cmd .prompt { display: none; }
+    .url { transform: none; }
+    .track { padding: 16px 16px 0; }
+    .lesson-top { padding: 12px 16px 0; }
+    .lesson-body { padding: 4px 16px 20px; }
     .fig { padding: 8px; }
-    .lesson-nav { padding: 12px 16px; }
-    .lesson-top { padding: 12px 12px 0 16px; }
-    .lesson-top .meta #step-kind { display: none; }
-    .specimen .row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; }
-    .closing { grid-template-columns: minmax(0, 1fr); padding: 32px 24px; margin-top: 72px; }
+    .points { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 80px; }
+    .install { padding-top: 80px; }
+    .tab-body { padding: 20px 16px; }
+    .tab-body li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    footer { margin-top: 80px; }
   }
 </style>
 </head>
@@ -233,181 +187,89 @@
   <nav class="nav" aria-label="Main">
     <a class="brand" href="./">blog<span class="hl">splain</span></a>
     <div class="nav-links">
-      <a href="#start">Get started</a>
-      <a href="#examples">Examples</a>
-      <a href="#accurate">How it stays accurate</a>
+      <a class="hide-sm" href="#install">Install</a>
+      <a class="hide-sm" href="examples/discord-trillions-of-messages.html">Example</a>
+      <a class="gh" href="https://github.com/amarlearning/blogsplain"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
     </div>
-    <a class="btn btn-outline" href="https://github.com/amarlearning/blogsplain">
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      GitHub
-    </a>
   </nav>
 
   <header class="hero">
     <h1>Hard engineering posts, taught one <span class="hl">figure</span> at a time</h1>
-    <div class="hero-side">
-      <p>Give your coding agent a link to an engineering post. It writes one page that teaches the post step by step, with animated figures and every fact quoted from the source.</p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#start">Install the skill</a>
-        <a class="btn btn-text" href="examples/discord-trillions-of-messages.html">Read a full lesson</a>
-      </div>
-      <p class="agents">A free skill for Claude Code, Codex, Cursor and Gemini CLI</p>
-    </div>
+    <p class="sub">An agent skill that turns an engineering blog post into a visual lesson you can step through.</p>
+    <div class="cmd"><span class="prompt" aria-hidden="true">&gt;</span><code>/plugin install blogsplain --marketplace amarlearning/blogsplain</code><button class="copy" type="button">Copy</button></div>
+    <p class="alt">For Claude Code. Using Codex, Cursor or Gemini CLI? <a href="#install">See install</a></p>
   </header>
-
 </div>
 
-<!-- The moment: the real Discord lesson, drawn live by blogsplain's own figure renderers -->
-<div class="wide">
-  <section class="player" aria-label="Try a lesson: How Discord stores trillions of messages">
-    <aside class="post" aria-label="The original post">
-      <p class="post-url">discord.com/blog</p>
-      <p class="post-title">How Discord Stores Trillions of Messages</p>
-      <p class="by">Bo Ingram, March 6, 2023</p>
-      <div class="bars" aria-hidden="true"><i style="width:100%"></i><i style="width:94%"></i><i style="width:98%"></i><i style="width:60%"></i></div>
-      <p class="sec" id="post-sec">Data Services Serving Data</p>
-      <div class="bars" aria-hidden="true"><i style="width:96%"></i><i style="width:72%"></i></div>
-      <p class="quote" id="post-quote"><mark>intermediary services that sit between our API monolith and our database clusters</mark></p>
-      <div class="bars" aria-hidden="true"><i style="width:100%"></i><i style="width:88%"></i><i style="width:95%"></i><i style="width:40%"></i></div>
-      <p class="post-foot">The post. The highlighted words are the quote this step is built on.</p>
-    </aside>
-
-    <article class="lesson" id="lesson">
-      <div class="track" id="track" role="group" aria-label="Lesson steps"></div>
-      <div class="lesson-top">
-        <div class="meta"><span id="step-n">Step 6 of 12</span><span class="pill" id="step-kind" style="--kc:var(--kind-change)">The change</span></div>
-        <button class="btn btn-outline" type="button" id="prev">Previous</button>
-        <button class="btn btn-primary" type="button" id="next">Next step</button>
+<!-- The product shot: the real Discord lesson, drawn live by the skill's own figure renderers -->
+<section class="shot" aria-label="Example lesson: How Discord stores trillions of messages">
+  <div class="window">
+    <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">discord-trillions-of-messages.html</span></div>
+    <div class="track" id="track" role="group" aria-label="Lesson steps"></div>
+    <div class="lesson-top">
+      <div class="meta"><span id="step-n">Step 6 of 12</span><span class="pill" id="step-kind" style="--kc:var(--kind-change)">The change</span></div>
+      <button class="step-btn" type="button" id="prev" aria-label="Previous step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+      <button class="step-btn" type="button" id="next" aria-label="Next step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+    <div class="lesson-body">
+      <div class="swap" id="swap">
+        <p class="connector" id="step-link">So…</p>
+        <h2 id="step-title">Before replacing the database, Discord put a thin Rust layer between the API and Cassandra.</h2>
+        <p class="explain" id="step-explain">These data services have roughly one endpoint per database query and no business logic. Requests are routed by channel ID with consistent hashing, a rule that always sends the same channel to the same data-service instance.</p>
       </div>
-      <div class="lesson-body">
-        <div class="swap" id="swap">
-          <p class="connector" id="step-link">So…</p>
-          <h2 id="step-title">Before replacing the database, Discord put a thin Rust layer between the API and Cassandra.</h2>
-          <p class="explain" id="step-explain">These data services have roughly one endpoint per database query and no business logic. Requests are routed by channel ID with consistent hashing, a rule that always sends the same channel to the same data-service instance.</p>
-        </div>
-        <figure class="fig-card" id="fig-card">
-          <div class="fig" id="fig"><img class="static-shot" src="docs/img/step-change.png" alt="Step 6 of the Discord lesson: an architecture figure with a Rust data-services layer between the API and Cassandra"></div>
-          <div class="fig-foot" id="fig-foot" hidden>
-            <span class="fig-note" id="fig-note"></span>
-            <div class="fig-controls" id="fig-controls" hidden>
-              <button class="btn btn-text" type="button" data-act="back">Back</button>
-              <output id="fig-count">1 / 1</output>
-              <button class="btn btn-text" type="button" data-act="next">Next</button>
-              <button class="btn btn-text" type="button" data-act="replay">Replay</button>
-            </div>
+      <figure class="fig-card" id="fig-card">
+        <div class="fig" id="fig"><img class="static-shot" src="docs/img/step-change.png" alt="Step 6 of the Discord lesson: an architecture figure with a Rust data-services layer between the API and Cassandra"></div>
+        <div class="fig-foot" id="fig-foot" hidden>
+          <span class="fig-note" id="fig-note"></span>
+          <div class="fig-controls" id="fig-controls" hidden>
+            <button type="button" data-act="back">Back</button>
+            <output id="fig-count">1 / 1</output>
+            <button type="button" data-act="next">Next</button>
+            <button type="button" data-act="replay">Replay</button>
           </div>
-        </figure>
-      </div>
-      <div class="lesson-nav">
-        <span class="where">This is the real Discord lesson, drawn by blogsplain's own renderers. <a href="examples/discord-trillions-of-messages.html">Open the full page</a></span>
-      </div>
-    </article>
-  </section>
-</div>
+        </div>
+      </figure>
+      <div class="step-src" id="step-src"></div>
+    </div>
+  </div>
+  <p class="caption">A real lesson made from Discord's post, drawn live. Step through it, or <a href="examples/discord-trillions-of-messages.html">open the full page</a>.</p>
+</section>
 
 <div class="page">
-  <section class="section" id="start">
-    <div class="head">
-      <h2>One command to install</h2>
-      <p>blogsplain is a standard <code>SKILL.md</code> skill. Your agent reads the whole post, writes the lesson, checks every quote, and saves the page.</p>
-    </div>
-    <ol class="steps3">
-      <li>
-        <span class="n">1</span>
-        <h3>Install it</h3>
-        <p>In Claude Code:</p>
-        <div class="cmd"><code>/plugin install blogsplain --marketplace amarlearning/blogsplain</code><button class="copy" type="button">Copy</button></div>
-        <details>
-          <summary>Using Codex, Cursor or Gemini CLI?</summary>
-          <div class="cmd"><code>git clone https://github.com/amarlearning/blogsplain ~/.agents/skills/blogsplain</code><button class="copy" type="button">Copy</button></div>
-          All three load skills from <code>~/.agents/skills</code>.
-        </details>
-      </li>
-      <li>
-        <span class="n">2</span>
-        <h3>Give it a post</h3>
-        <p>Paste a link and ask for a lesson.</p>
-        <p class="ask">Explain this post visually: <a href="https://stripe.com/blog/rate-limiters">stripe.com/blog/rate-limiters</a></p>
-      </li>
-      <li>
-        <span class="n">3</span>
-        <h3>Open the page</h3>
-        <p>One HTML file lands in your folder. Open it in any browser.</p>
-        <div class="file">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
-          <span>stripe-rate-limiters.html<small>One file, works offline</small></span>
-        </div>
-      </li>
-    </ol>
+  <section class="points" aria-label="What it does">
+    <div><h3>It teaches, not summarises</h3><p>Each step is one idea and one figure, in order, so you can explain the system afterwards.</p></div>
+    <div><h3>The figures move</h3><p>Architecture, request sequences, traffic and before-and-after numbers play as you read.</p></div>
+    <div><h3>Every fact is quoted</h3><p>Each box and arrow links to the sentence in the post that supports it, and the quotes are checked.</p></div>
   </section>
 
-  <section class="section" id="examples">
-    <div class="head">
-      <h2>Three finished lessons</h2>
-      <p>Each one starts from a question the post answers, then builds the answer one step and one figure at a time.</p>
-    </div>
-    <ul class="examples">
-      <li><a href="examples/discord-trillions-of-messages.html">
-        <span class="co">Discord, 2023</span>
-        <span><h3>How Discord stores <span class="hl">trillions</span> of messages</h3><p class="q">Why did Discord's message database keep paging on-call, and what finally made it calm?</p></span>
-        <span class="m">12 steps, 12 figures<span class="open">Open lesson</span></span>
-      </a></li>
-      <li><a href="examples/stripe-rate-limiters.html">
-        <span class="co">Stripe, 2017</span>
-        <span><h3>Scaling your API with <span class="hl">rate limiters</span></h3><p class="q">How does Stripe keep its API up when one user, or a whole incident, sends more work than the servers can handle?</p></span>
-        <span class="m">7 steps, 7 figures<span class="open">Open lesson</span></span>
-      </a></li>
-      <li><a href="examples/instagram-sharding-ids.html">
-        <span class="co">Instagram, 2012</span>
-        <span><h3>Sharding and <span class="hl">IDs</span> at Instagram</h3><p class="q">How can many separate databases each make new IDs on their own, and still have the IDs sort by time?</p></span>
-        <span class="m">5 steps, 5 figures<span class="open">Open lesson</span></span>
-      </a></li>
-    </ul>
-  </section>
-
-  <section class="section" id="accurate">
-    <div class="trust">
-      <div>
-        <div class="head" style="display:block;margin-bottom:24px"><h2>A pretty diagram that's wrong is worse than none</h2></div>
-        <ul class="rules">
-          <li><strong>Every fact has a source</strong><span>Each box, arrow and number links to the words in the post that support it.</span></li>
-          <li><strong>Guesses look like guesses</strong><span>What the post implies but never says is drawn dotted and lighter.</span></li>
-          <li><strong>Quotes are checked</strong><span>The renderer compares every quote with the saved post and stops on one it can't find.</span></li>
-          <li><strong>No post, no lesson</strong><span>If the full post can't be fetched, the skill stops instead of writing from memory.</span></li>
-        </ul>
+  <section class="install" id="install">
+    <h2>Install</h2>
+    <p>Then give your agent a link to any engineering post.</p>
+    <div class="panel">
+      <div class="tabs" role="tablist" aria-label="Agent">
+        <button role="tab" aria-selected="true" aria-controls="tab-body" data-agent="claude">Claude Code</button>
+        <button role="tab" aria-selected="false" aria-controls="tab-body" data-agent="codex" tabindex="-1">Codex</button>
+        <button role="tab" aria-selected="false" aria-controls="tab-body" data-agent="cursor" tabindex="-1">Cursor</button>
+        <button role="tab" aria-selected="false" aria-controls="tab-body" data-agent="gemini" tabindex="-1">Gemini CLI</button>
       </div>
-      <div class="specimen" aria-label="Two edges from the Discord lesson and the check that guards them">
-        <div class="row">
-          <svg viewBox="0 0 136 40" aria-hidden="true"><line x1="4" y1="20" x2="124" y2="20" stroke="#0075de" stroke-width="2"/><path d="M124 15 L132 20 L124 25 Z" fill="#0075de"/></svg>
-          <div><p class="lbl">API to data services, by channel ID</p><div class="src">Stated in the post: <q>For messages, this is a channel ID</q></div></div>
-        </div>
-        <div class="row">
-          <svg viewBox="0 0 136 40" aria-hidden="true"><line x1="4" y1="20" x2="124" y2="20" stroke="rgba(0,0,0,.35)" stroke-width="2" stroke-dasharray="5 5"/><path d="M124 15 L132 20 L124 25 Z" fill="rgba(0,0,0,.35)"/></svg>
-          <div><p class="lbl">Users to the API</p><div class="src">Inferred, so it's drawn dotted: <q>users are going to open the app and read the message</q></div></div>
-        </div>
-<pre class="term-out"><span class="p">$</span> python3 scripts/render.py discord.json --source discord.source.txt
-<span class="err">ERROR</span>  steps[8].source: evidence not found in the source text: "nine weeks"
-1 error(s), 0 warning(s)
-<span class="p">$</span> <span class="p"># fix the quote, run again</span>
-0 error(s), 0 warning(s)
-<span class="ok">wrote discord.html</span></pre>
+      <div class="tab-body" id="tab-body" role="tabpanel">
+        <ol>
+          <li><span class="n">1</span><div><h3>Add the skill</h3><p id="install-how">Run this inside Claude Code.</p>
+            <div class="cmd"><code id="install-cmd">/plugin install blogsplain --marketplace amarlearning/blogsplain</code><button class="copy" type="button">Copy</button></div></div></li>
+          <li><span class="n">2</span><div><h3>Ask for a lesson</h3><p>Paste a post link into your agent.</p>
+            <p class="ask">Explain this post visually: https://stripe.com/blog/rate-limiters</p></div></li>
+          <li><span class="n">3</span><div><h3>Open the page</h3><p>You get one HTML file, like <code class="inline">stripe-rate-limiters.html</code>, that works offline.</p></div></li>
+        </ol>
+        <p class="needs">Needs an agent that can fetch web pages and run Python 3.9 or newer. No other dependencies.</p>
       </div>
     </div>
-  </section>
-
-  <section class="closing">
-    <div>
-      <h2>Learn the systems behind the posts you bookmark</h2>
-      <p>Free and MIT licensed. Python 3.9+ and nothing else.</p>
-    </div>
-    <a class="btn btn-primary" href="#start">Install the skill</a>
   </section>
 
   <footer>
-    <p>blogsplain is made by <a href="https://amarpandey.me">Amar Prakash Pandey</a>.</p>
+    <p>blogsplain is MIT licensed, made by <a href="https://amarpandey.me">Amar Prakash Pandey</a>.</p>
+    <a href="examples/stripe-rate-limiters.html">Stripe lesson</a>
+    <a href="examples/instagram-sharding-ids.html">Instagram lesson</a>
     <a href="https://github.com/amarlearning/blogsplain">GitHub</a>
-    <a href="https://github.com/amarlearning/blogsplain/blob/main/LICENSE">MIT license</a>
-    <a href="https://github.com/amarlearning/blogsplain/blob/main/docs/design.md">Design notes</a>
   </footer>
 </div>
 
@@ -422,14 +284,39 @@
 <script src="assets/figures/table.js"></script>
 <script src="assets/figures/timeline.js"></script>
 <script>
+const $ = (id) => document.getElementById(id);
+
 // copy buttons
 document.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = "Copied"; }
-  catch (_) { b.textContent = "Select and copy"; }
+  catch (_) { b.textContent = "Select to copy"; }
   setTimeout(() => { b.textContent = "Copy"; }, 1600);
 }));
 
-// ---- the player: the same figure renderers and controller rules as a lesson page ----
+// install tabs: Claude Code installs as a plugin; the others load ~/.agents/skills
+const CLONE = "git clone https://github.com/amarlearning/blogsplain ~/.agents/skills/blogsplain";
+const INSTALL = {
+  claude: ["Run this inside Claude Code.", "/plugin install blogsplain --marketplace amarlearning/blogsplain"],
+  codex: ["Run this in your terminal. Codex loads skills from ~/.agents/skills.", CLONE],
+  cursor: ["Run this in your terminal. Cursor loads skills from ~/.agents/skills.", CLONE],
+  gemini: ["Run this in your terminal. Gemini CLI loads skills from ~/.agents/skills.", CLONE],
+};
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const pick = (tab) => {
+  tabs.forEach((t) => { t.setAttribute("aria-selected", t === tab); t.tabIndex = t === tab ? 0 : -1; });
+  const [how, cmd] = INSTALL[tab.dataset.agent];
+  $("install-how").textContent = how;
+  $("install-cmd").textContent = cmd;
+};
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => pick(t));
+  t.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { const next = tabs[(i + d + tabs.length) % tabs.length]; next.focus(); pick(next); }
+  });
+});
+
+// ---- the product shot: same figure renderers and controller rules as a lesson page ----
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
@@ -437,10 +324,9 @@ const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it 
 const LIGHT = new Set(["mechanism", "result"]);
 const FRAME_MS = 900;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const $ = (id) => document.getElementById(id);
 const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc((s.url || post.post.url) + (s.anchor || ""))}" target="_blank" rel="noopener">${esc(s.section)}</a>, ${s.paraphrase ? `Paraphrase: ${esc(s.evidence)}` : `<q>${esc(s.evidence)}</q>`}</div>` : "";
 
-const startPlayer = (post) => {
+const startLesson = (post) => {
   const steps = post.steps, root = $("fig"), foot = $("fig-foot"), controls = $("fig-controls");
   const btn = (act) => controls.querySelector(`[data-act="${act}"]`);
   let at = 5, r = null, n = 1, frame = 0, timer = 0, looping = false, visible = false;
@@ -469,13 +355,13 @@ const startPlayer = (post) => {
   track.innerHTML = steps.map((s, i) => `<button type="button" style="--kc:var(--kind-${esc(s.kind)})" aria-label="Step ${i + 1}: ${esc(s.takeaway)}"><span></span></button>`).join("");
   track.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show([...track.children].indexOf(b)); });
 
-  const quoteHtml = (ev) => `…<mark>${esc(ev)}</mark>…`;
   const show = (i) => {
     at = Math.max(0, Math.min(steps.length - 1, i));
     const s = steps[at], fig = s.figure, swap = $("swap");
     [...track.children].forEach((b, k) => (k === at ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    $("prev").disabled = at === 0;
+    $("next").disabled = at === steps.length - 1;
     swap.classList.add("out");
-    $("post-sec").style.opacity = $("post-quote").style.opacity = 0;
     setTimeout(() => {
       $("step-n").textContent = `Step ${at + 1} of ${steps.length}`;
       const kind = $("step-kind");
@@ -488,9 +374,7 @@ const startPlayer = (post) => {
       link.textContent = s.link === "but" ? "But…" : "So…";
       $("step-title").textContent = s.takeaway;
       $("step-explain").textContent = s.explain;
-      $("post-sec").textContent = s.source.section;
-      $("post-quote").innerHTML = s.source.paraphrase ? esc(s.source.evidence) : quoteHtml(s.source.evidence);
-      $("post-sec").style.opacity = $("post-quote").style.opacity = 1;
+      $("step-src").innerHTML = srcHtml(s.source, post);
       swap.classList.remove("out");
 
       halt(); stopLoop();
@@ -509,8 +393,6 @@ const startPlayer = (post) => {
         if (REDUCED) go(n - 1, false); else if (n > 1) play(); else go(0, false);
         syncLoop();
       })();
-      $("prev").disabled = at === 0;
-      $("next").textContent = at === steps.length - 1 ? "Start over" : "Next step";
     }, REDUCED ? 0 : 160);
   };
 
@@ -521,7 +403,7 @@ const startPlayer = (post) => {
     if (a.dataset.act === "replay") play(); else go(frame + (a.dataset.act === "next" ? 1 : -1), true);
   });
   $("prev").addEventListener("click", () => show(at - 1));
-  $("next").addEventListener("click", () => show(at === steps.length - 1 ? 0 : at + 1));
+  $("next").addEventListener("click", () => show(at + 1));
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; syncLoop(); }).observe($("fig-card"));
   // renderers choose their narrow layout when built, so rebuild when the breakpoint flips
   matchMedia("(max-width: 900px)").addEventListener("change", () => show(at));
@@ -530,8 +412,8 @@ const startPlayer = (post) => {
 
 fetch("references/example-discord.json")
   .then((res) => res.json())
-  .then(startPlayer)
-  .catch(() => { document.querySelector(".lesson-nav").hidden = true; $("track").hidden = true; });   // the static screenshot stays
+  .then(startLesson)
+  .catch(() => { $("track").hidden = true; document.querySelector(".lesson-top").hidden = true; });   // the screenshot stays
 </script>
 </body>
 </html>
