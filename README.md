@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0075de?style=flat-square" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Claude-skill-ffb110?style=flat-square" alt="Claude skill">
+  <img src="https://img.shields.io/badge/agent-skill-ffb110?style=flat-square" alt="Agent skill">
   <img src="https://img.shields.io/badge/python-3.9%2B-62aef0?style=flat-square" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/dependencies-none-02093a?style=flat-square" alt="No dependencies">
 </p>
@@ -86,17 +86,23 @@ Three finished lessons live in [`examples/`](examples/). Download one and open i
 
 ## Get started
 
-**1. Install the skill** into your Claude skills folder:
+blogsplain is a standard `SKILL.md` skill, so it works with any coding agent that loads
+skills, such as Claude Code, Codex, Cursor or Gemini CLI. The agent needs to be able to
+fetch web pages and run Python.
+
+**1. Install the skill** by cloning it into your agent's skills folder. For Claude Code:
 
 ```bash
 git clone https://github.com/amarlearning/blogsplain ~/.claude/skills/blogsplain
 ```
 
-**2. Ask Claude** with a link:
+Other agents load skills from their own folder; check your agent's docs for the path.
+
+**2. Ask your agent** with a link:
 
 > Explain this post visually: https://discord.com/blog/how-discord-stores-trillions-of-messages
 
-Claude reads the whole post, writes the lesson as JSON, checks it, and saves the HTML page.
+The agent reads the whole post, writes the lesson as JSON, checks it, and saves the HTML page.
 
 ### Render a lesson by hand
 
@@ -112,10 +118,10 @@ The lesson format is documented in [`references/schema.md`](references/schema.md
 ## How it works
 
 ```
-blog post ──▶ Claude follows SKILL.md ──▶ lesson.json ──▶ validate.py ──▶ render.py ──▶ lesson.html
+blog post ──▶ agent follows SKILL.md ──▶ lesson.json ──▶ validate.py ──▶ render.py ──▶ lesson.html
 ```
 
-- [`SKILL.md`](SKILL.md) tells Claude how to read a post and build the lesson.
+- [`SKILL.md`](SKILL.md) tells the agent how to read a post and build the lesson.
 - [`scripts/validate.py`](scripts/validate.py) checks the lesson; [`scripts/render.py`](scripts/render.py)
   inlines the template and figure code into one file that works offline.
 - [`assets/figures/`](assets/figures/) holds one small renderer per figure type.
