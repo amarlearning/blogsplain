@@ -2,7 +2,7 @@
 
 Field reference. Every limit here is enforced by `scripts/validate.py` (run through
 `scripts/render.py`). **Error** = render refuses. **Warn** = renders, but fix it unless you
-have a reason. How to write the content is in `skill.md`.
+have a reason. How to write the content is in `SKILL.md`.
 
 Full examples: `references/example-discord.json` (architecture, layout, flow, sequence,
 timeline, bars), `example-stripe.json` (flow, sequence, layout, states, table),

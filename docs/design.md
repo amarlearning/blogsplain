@@ -1,4 +1,4 @@
-# blog-visual v2: a lesson built from figures
+# blogsplain: a lesson built from figures
 
 Status: draft for approval · 2026-12-05
 
@@ -135,7 +135,7 @@ type and same data; a step with no `link` after the first; fewer than 2 terms; `
 - Phones: every figure has a narrow layout (architecture vertical as today; sequence keeps ≤ 5
   lanes with smaller labels; flow vertical). Heights from layout, not `vh`.
 
-## Skill workflow (skill.md rewrite)
+## Skill workflow (SKILL.md)
 
 1. Fetch the full post (as today). Stop if truncated.
 2. Write the **question** the post answers, and the one-line answer.

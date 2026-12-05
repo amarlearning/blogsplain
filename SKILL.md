@@ -1,9 +1,9 @@
 ---
-name: blog-visual
+name: blogsplain
 description: Turn an advanced or intermediate engineering blog post (Discord, Stripe, Uber, Figma, Cloudflare, Netflix...) into a visual lesson - a chain of plain-language steps, each proved by one accurate, sourced, animated figure (architecture, sequence, flow, states, layout, bars, table, timeline). Use when given a tech blog URL and asked to visualize it, explain it visually, teach it, or make it digestible.
 ---
 
-# blog-visual
+# blogsplain
 
 Turns one engineering post into one JSON file (the lesson) and one self-contained HTML page.
 The goal is to **teach, not summarise**: a reader should finish able to explain the mechanism

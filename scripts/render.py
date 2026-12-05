@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a blog-visual post JSON and render it into one self-contained HTML page.
+"""Validate a blogsplain lesson JSON and render it into one self-contained HTML page.
 
 Usage:
     python render.py post.json            # validate, then write post.html next to it

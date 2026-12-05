@@ -1,6 +1,6 @@
 # How to explain an advanced post visually: research notes
 
-Collected 2026-12-05. These shape what blog-visual produces. Each rule names where it comes from.
+Collected 2026-12-05. These shape what blogsplain produces. Each rule names where it comes from.
 
 ## The job
 

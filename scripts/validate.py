@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a blog-visual v2 lesson post. Figure-type checks register in FIGURE_CHECKS."""
+"""Validate a blogsplain lesson post. Figure-type checks register in FIGURE_CHECKS."""
 from __future__ import annotations
 
 import html
