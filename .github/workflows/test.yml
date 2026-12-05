@@ -23,8 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      # the lesson pages are designed in Inter; without it, label fitting measures a wider fallback font
+      # label fitting is tested in Inter; the static fonts register as family "Inter" (fonts-inter's variable font does not)
       - name: Install Inter
-        run: sudo apt-get install -y -q fonts-inter
+        run: |
+          curl -sSfL -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.1/Inter-4.1.zip
+          mkdir -p ~/.local/share/fonts
+          unzip -j -q /tmp/inter.zip 'extras/ttf/Inter-Regular.ttf' 'extras/ttf/Inter-Medium.ttf' 'extras/ttf/Inter-SemiBold.ttf' 'extras/ttf/Inter-Bold.ttf' -d ~/.local/share/fonts
+          fc-cache -f
+          fc-list | grep -c 'Inter'
       - name: Run tests (browser tests use the runner's Google Chrome)
         run: python -m unittest discover -v tests

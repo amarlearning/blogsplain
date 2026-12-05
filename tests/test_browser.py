@@ -53,6 +53,8 @@ def load(path: Path, *flags: str, figures_js: str | None = None, probe: str = ""
     post = json.loads(path.read_text(encoding="utf-8"))
     page = renderer.render(post, renderer.TEMPLATE.read_text(encoding="utf-8"),
                            renderer.load_figures_js() if figures_js is None else figures_js)
+    # use the installed Inter (CI installs it) instead of racing a Google Fonts download
+    page = re.sub(r'<link href="https://fonts\.googleapis[^>]*>', "", page)
     page = page.replace("<head>", "<head>" + CATCH, 1).replace("</body>", probe + PROBE.replace("WAIT", str(wait_ms)) + "</body>", 1)
     with tempfile.TemporaryDirectory() as d:
         out = Path(d) / "page.html"
