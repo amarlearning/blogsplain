@@ -1,212 +1,238 @@
-# Post JSON format — schema_version "1"
+# Lesson JSON — schema_version "2"
 
-One JSON file describes one blog post as a **story told in stages** over a
-**fixed set of components**. The renderer places every component once (by
-layer) and each stage chooses which ones are visible, which are in focus,
-which edges exist, and what numbers to show. Readers step through stages with a timeline and Previous/Next (or ← →).
+Field reference. Every limit here is enforced by `scripts/validate.py` (run through
+`scripts/render.py`). **Error** = render refuses. **Warn** = renders, but fix it unless you
+have a reason. How to write the content is in `skill.md`.
+
+Full examples: `references/example-discord.json` (architecture, layout, flow, sequence,
+timeline, bars), `example-stripe.json` (flow, sequence, layout, states, table),
+`example-instagram.json` (table, layout, states, sequence; paraphrased evidence), and
+`tests/fixtures/lesson-all-figures.json` (one of every type, including `custom`).
+
+## Page
 
 ```jsonc
 {
-  "schema_version": "1",
-  "visual_type": "architecture", // architecture (default) | comparison | bitfield
-
+  "schema_version": "2",                  // error otherwise; "1" is rejected outright
   "post": {
-    "title": "How Discord Stores Trillions of Messages",   // exact post title
-    "company": "Discord",
-    "url": "https://discord.com/blog/...",                 // canonical URL
-    "published": "2023-03-06",                              // YYYY-MM-DD, or "" if unknown
-    "author": "Bo Ingram",                                  // optional; "" if not named
-    "highlight": "Trillions"     // optional: one word/phrase of the title, shown in a pill
+    "title": "How Discord Stores Trillions of Messages",   // required, exact title
+    "company": "Discord",                                  // required
+    "url": "https://discord.com/blog/...",                 // required, starts with http
+    "published": "2023-03-06",                             // optional, YYYY-MM-DD
+    "author": "Bo Ingram",                                 // optional
+    "highlight": "Trillions"     // optional; error if not a substring of title
   },
-
-  "hook": "One sentence on why a reader should care.",      // ≤ 30 words, your words
-  "tldr": ["3–5 short bullets, your words"],              // ≤ 25 words each; read as a sequence
-  "problem": "Optional, ≤ 90 words: the situation that forced the work. Strongly recommended for comparison and bitfield.",
-
-  "outcomes": {                                       // optional, shown before the story
-    "title": "Impact at a glance",
-    "summary": "A short description of what changed.",
-    "items": [{
-      "label": "History-read p99", "before": "40-125ms", "after": "15ms",
-      "trend": "improved", "source": { "section": "Several Months Later…", "evidence": "..." }
-    }]
-  },
-
-  "layers": ["Clients", "API", "Data services", "Storage"], // columns, left → right
-
-  "components": [ /* Component */ ],
-  "stages":     [ /* Stage, 3–8 of them, in story order */ ],
-
-  "takeaways": ["2–4 lessons a reader can reuse elsewhere"],
-  "unknowns":  ["Things a reader would want to know that the post does not say"]
+  "question": "Why did ... and what fixed it?",            // required
+  "hook": "The one-line answer teaser.",                   // required; warn > 30 words
+  "scoreboard": { "type": "bars", ... },                   // optional; error unless a bars figure
+  "terms": [ /* Term, 2–6 */ ],           // error > 6, warn < 2
+  "system": { /* System */ },             // only needed by architecture figures
+  "steps": [ /* Step, 5–14 */ ],          // error outside 5–14
+  "takeaways": ["..."],                   // error unless a list of strings
+  "unknowns": ["..."]                     // error unless a list of strings
 }
 ```
 
-## Component
+## Term
 
-Every box that appears in any stage. Declared once, so its position never
-jumps between stages.
+```jsonc
+{ "term": "Quorum",                                  // required
+  "plain": "A majority of a partition's copies.",    // required
+  "example": "With three copies, two must answer.",  // optional
+  "source": { "section": "...", "evidence": "..." } } // required
+```
+
+## Step
 
 ```jsonc
 {
-  "id": "data_service",            // ^[a-z0-9][a-z0-9_-]*$, unique
-  "label": "Data services",        // ≤ 22 chars, shown in the box
-  "sublabel": "Rust · gRPC",       // optional, ≤ 24 chars, second line
-  "kind": "service",               // client | lb | service | worker | cache |
-                                   // queue | database | storage | external
-  "layer": 2,                      // index into "layers"
-  "detail": "One or two sentences shown on hover.",
-  "confidence": "stated",          // stated | inferred
-  "source": { "section": "Data Services Serving Data",
-              "evidence": "Sit between the API monolith and the database clusters" }
+  "id": "hot-partition",          // ^[a-z0-9][a-z0-9_-]*$, unique (error)
+  "kind": "problem",              // context | problem | mechanism | change | result (error)
+  "link": "but",                  // "so" | "but" | null (error); warn if missing after step 1
+  "takeaway": "One sentence.",    // required; warn > 110 chars
+  "explain": "2–4 plain sentences.",  // required; warn > 80 words
+  "figure": { "type": "...", ... },   // exactly one (error if missing)
+  "metrics": [ { "label": "p99, fetching history", "value": "15ms", "previous": "40-125ms",
+                 "source": { ... } } ],     // optional; values exactly as the post writes them
+  "source": { ... }               // optional; checked when present
 }
 ```
 
-## Stage
+Two consecutive steps with identical figures warn.
 
-One scroll step. Pick a `kind` from the story arc:
+## Every figure
 
-| kind             | use for                                                    |
-|------------------|------------------------------------------------------------|
-| `context`        | what the system does and its shape before the story starts |
-| `before`         | the old design in detail                                   |
-| `breaking_point` | what went wrong, at what scale, and why                    |
-| `change`         | a step of the fix (new component, migration, rollout)      |
-| `after`          | the new design and the results                             |
-| `deep_dive`      | one mechanism explained up close (optional)                |
-
-```jsonc
-{
-  "id": "coalescing",
-  "kind": "change",
-  "title": "Put a Rust service in front of the database",   // ≤ 60 chars
-  "narrative": "2–4 sentences in your own words. ≤ 80 words.",
-
-  "show":  ["users", "api", "data_service", "cassandra"],    // visible components
-  "focus": ["data_service"],                                  // highlighted (⊆ show)
-
-  "edges": [
-    {
-      "from": "api", "to": "data_service",                    // both ∈ show
-      "label": "gRPC by channel_id",    // ≤ 20 chars, optional — short labels place cleanly
-      "style": "sync",                // sync | async | replication | migration
-      "animate": true,                // moving dots = the flow this stage is about
-      "confidence": "stated",
-      "source": { "section": "...", "evidence": "..." }
-    }
-  ],
-
-  "callouts": [                       // pills attached to a component
-    { "on": "data_service", "kind": "fix", "text": "Request coalescing" }   // problem | fix | note, ≤ 32 chars
-  ],
-
-  "mechanism": {                      // optional focused explainer
-    "type": "fan_in",
-    "title": "Many readers, one database query",
-    "input": "Same row requested at once",
-    "process": "One worker task",
-    "output": "One query; shared result",
-    "source": { "section": "...", "evidence": "..." }
-  },
-
-  "metrics": [
-    { "label": "p99 insert latency", "value": "5 ms", "previous": "5–70 ms",
-      "source": { "section": "...", "evidence": "..." } }    // value exactly as the post writes it
-  ],
-
-  "source": { "section": "Data Services Serving Data", "evidence": "..." }
-}
-```
+- `type`: `architecture | sequence | flow | states | layout | bars | table | timeline | custom`. Anything else is an error.
+- `source`: optional on the figure. Where noted below it stands in for item sources.
+- `caption_note`: one line shown under the figure, ≤ 80 chars. Use it to say what was simplified or made up.
+- `illustrative: true`: adds the tag "Illustration, not measured". Use it when the values or scenario are made up. **Flow figures always get the tag**; the page draws it, you don't set it.
+- `caption_note` and `illustrative` may sit on the figure (as the examples do) or on the step. validate.py only checks them on the step (80-char warn; `illustrative` must be a boolean, error).
 
 ## Sources and confidence
 
-- `source.section` is the heading in the post the claim comes from (use
-  `"Introduction"` for text before the first heading).
-- `source.evidence` is a short paraphrase, or a quote of **under 15 words**.
-  It exists so a reviewer can find the claim in the post in seconds.
-- `confidence: "inferred"` marks a component or edge the post implies but
-  never states (e.g. "the API must have called the database directly before
-  the data service existed"). Inferred items render **dashed** and are
-  labelled as such. They still need a `source` pointing at the passage that
-  implies them.
-- `stated` items without a `source` fail validation. `confidence` defaults to
-  `stated` when omitted.
-- `source.url` is optional. It must be an `http(s)` URL and defaults to
-  `post.url` when the renderer creates a citation link.
-- `source.anchor` is optional and must begin with `#`. Use it to link a
-  source directly to the relevant heading in the original post.
-
-## Outcomes (optional)
-
-Use `outcomes` for 1–4 sourced comparisons readers should understand before
-entering the story. Every item needs a `label`, exact `before` and `after`
-values, and a `source`. `trend` is optional: `improved`, `neutral`, or
-`tradeoff`.
-
-## Alternative visual types
-
-`visual_type` defaults to `architecture`, which uses `layers`, `components`,
-and `stages` as described above. The following alternatives use `visual`
-instead and do not require an architecture story.
-
-### `comparison`
-
 ```jsonc
-{
-  "visual_type": "comparison",
-  "visual": {
-    "title": "Four complementary strategies",
-    "summary": "Each protects a different capacity constraint.",
-    "items": [{
-      "label": "Request rate", "description": "Caps requests per second.",
-      "best_for": "Misbehaving clients", "source": { "section": "...", "evidence": "..." },
-      "example": "Optional ≤ 140 chars: a concrete setting or case from the post",
-      "metric": { "value": "12,000", "label": "requests limited in a month" }   // optional, value ≤ 14 chars, exact
-    }]
-  }
+"source": {
+  "section": "Our Cassandra Troubles",   // the post's heading; "Introduction" before the first
+  "evidence": "we refer to imaginatively as a “hot partition”",  // verbatim quote
+  "paraphrase": true,                    // optional boolean (error if not); see below
+  "anchor": "#our-cassandra-troubles",   // optional, must start with "#" (error)
+  "url": "https://..."                   // optional, must start with http (error); defaults to post.url
 }
 ```
 
-It needs 2–6 sourced items. `example` and `metric` come from the same
-section as the item's `source`; copy numbers exactly.
+- `evidence` is a **verbatim quote** a reviewer can find with search. Over 25 words is an error; 15–25 words warns. Aim under 15.
+- `paraphrase: true` when the evidence is not verbatim (the post couldn't be fetched in full, or the passage is too long to quote). It renders as `Paraphrase: ...` with no quote marks. Word limits still apply.
+- Where a source is required, missing `section` or `evidence` is an error.
+- `confidence`: `stated` (default) or `inferred`, on components, edges, sequence messages and state transitions. Inferred items render **dotted and lighter** and still need a `source` pointing at the passage that implies them.
+- **Table**: a figure-level `source` makes row sources optional. **Sequence / states**: a figure-level `source` makes stated message and transition sources optional.
 
-### `bitfield`
+## Figure types
+
+### architecture — parts and who calls whom
+
+Needs `post.system` (error without it). Boxes keep their position on every architecture figure of the page.
 
 ```jsonc
-{
-  "visual_type": "bitfield",
-  "visual": {
-    "title": "A packed identifier", "summary": "Each bit range has one job.",
-    "total_bits": 64,
-    "segments": [
-      { "label": "Time", "bits": 41, "description": "Milliseconds since epoch.", "source": { "section": "...", "evidence": "..." } }
-    ]
-  }
+"system": {
+  "layers": ["Clients", "API", "Data services", "Storage"],   // non-empty list (error); columns, left → right
+  "components": [{
+    "id": "cassandra",             // id pattern, unique (error)
+    "label": "cassandra-messages", // required (error); warn > 22 chars
+    "sublabel": "Cassandra · Java", // optional; warn > 24 chars
+    "kind": "database",            // client | lb | service | worker | cache | queue | database | storage | external
+    "layer": 3,                    // index into layers (error if out of range)
+    "detail": "Shown when the box is tapped.",
+    "confidence": "stated", "source": { ... }    // source required (error)
+  }]
 }
 ```
 
-It needs 2–8 sourced segments whose positive widths total `total_bits` exactly.
+Every component must appear in some architecture figure's `show` (error).
 
-## Mechanisms (optional)
+```jsonc
+{ "type": "architecture",
+  "show": ["users", "api", "data_service", "cassandra"],  // non-empty; ids from system.components (error)
+  "focus": ["data_service"],            // ⊆ show (error); the rest dims
+  "edges": [{ "from": "api", "to": "data_service",  // both in show (error)
+              "label": "by channel ID", // optional; warn > 20 chars
+              "animate": true,          // boolean (error); dots move along it
+              "confidence": "stated", "source": { ... } }],   // source required (error)
+  "callouts": [{ "on": "data_service",  // in show (error)
+                 "kind": "fix",         // problem | fix | note (error)
+                 "text": "1 channel → 1 instance" }] }  // warn > 32 chars
+```
 
-A stage can add one compact, sourced mechanism explainer. The only supported
-type in schema version 1 is `fan_in`: several equivalent incoming requests
-are coalesced into one worker task and one downstream query. It requires
-`title`, `input`, `process`, `output`, and `source`.
+### sequence — what happens in order between parties
 
-## Validation (scripts/render.py enforces)
+```jsonc
+{ "type": "sequence",
+  "actors": [{ "id": "migrator", "label": "Rust migrator" }],     // 2–5 (error); id pattern, unique; warn label > 18 chars
+  "messages": [{ "from": "migrator", "to": "cassandra",  // declared actors (error)
+                 "label": "read next token range", // required; warn > 40 chars
+                 "kind": "call",                   // call | return | async | note (error)
+                 "confidence": "stated", "source": { ... } }],   // 2–12 (error)
+  "source": { ... } }
+```
 
-Errors (render refuses):
-- wrong `schema_version`, missing required fields, bad enums
-- duplicate or malformed ids; `layer` out of range
-- `focus`, edge endpoints or callout targets not in that stage's `show`
-- a component never shown in any stage
-- a stated component / edge / metric with no `source.section` and `source.evidence`
-- fewer than 3 or more than 8 stages
-- `evidence` over 25 words
+`from` = `to` only for `note` (error). Messages play one at a time with step controls.
 
-Warnings (render proceeds):
-- `evidence` of 15–25 words (shorten it, or paraphrase)
-- `narrative` over 80 words, `label`s over their length limits
-- a stage with no `focus`, or no `edges` while showing 2+ components
-- a stage kind sequence with no `breaking_point` or no `after`
+### flow — load, routing, hot spots, merging
+
+```jsonc
+{ "type": "flow",
+  "pattern": "hot",                     // spread | hot | fan_in | fan_out | queue (error)
+  "sources": [{ "id": "r1", "label": "Reader" }],   // 1–8 (error); warn label > 18 chars
+  "targets": [{ "id": "n1", "label": "Node 1" }],   // 1–8 (error); warn label > 18 chars
+  "via": { "id": "ds", "label": "Data service" },   // optional middle box; needs id and label (error); warn label > 18
+  "hot": "n1",                          // pattern hot: required target id (error); other patterns: warn
+  "source": { ... } }
+```
+
+| pattern | draws |
+|---|---|
+| `spread` | requests spread evenly across the targets |
+| `hot` | every request lands on the `hot` target |
+| `fan_in` | many requests merge into one |
+| `fan_out` | one request splits into one per target |
+| `queue` | requests wait in line before they are handled |
+
+Dots loop while visible. No numbers are drawn.
+
+### states — phases and the moves between them
+
+```jsonc
+{ "type": "states",
+  "states": [{ "id": "dark", "label": "Dark launch",     // 2–6 (error); warn label > 28 chars
+               "note": "Logs what it would block; blocks nothing." }],   // note optional
+  "transitions": [{ "from": "dark", "to": "enforce",     // state ids (error)
+                    "label": "thresholds tuned",         // required; warn > 30 chars
+                    "confidence": "stated", "source": { ... } }],
+  "current": "enforce",                 // optional state id (error); the stepping stops here
+  "source": { ... } }
+```
+
+The highlight moves one state per step. With `current`, stepping ends at that state, so put it on where things stand now.
+
+### layout — how a key, ID or record is built
+
+```jsonc
+{ "type": "layout",
+  "fields": [{ "label": "timestamp",    // required (error); warn > 24 chars
+               "size": 41,              // optional positive integer (error)
+               "unit": "bits",          // optional
+               "description": "Milliseconds since a custom epoch." }],  // required (error); 1–8 fields (error)
+  "total": 64,                          // optional positive integer (error)
+  "source": { ... } }
+```
+
+With `total`, every field needs a `size` and the sizes must sum to `total` (error). Fields without sizes draw equal width (composite keys like `(channel_id, bucket)`). When every field's unit is `bits` and the total is ≤ 128, per-bit cells are drawn.
+
+### bars — numbers before vs after, on one scale
+
+```jsonc
+{ "type": "bars",
+  "items": [{ "label": "p99, fetching history",   // 1–6 items (error)
+              "before": "40-125ms", "after": "15ms",   // required: the post's exact text
+              "before_n": [40, 125], "after_n": 15,    // number ≥ 0, or [lo, hi] with lo ≤ hi (error)
+              "unit": "ms",                            // required; same for every item (error); warn > 12 chars
+              "source": { ... } }] }                   // required (error)
+```
+
+A range draws as a span; zero draws a visible stub. Also used for `scoreboard`.
+
+### table — options and trade-offs
+
+```jsonc
+{ "type": "table",
+  "columns": ["Limiter", "Watches", "Stops", "Fired in a month"],   // 2–5 (error)
+  "rows": [{ "cells": ["Request rate", "Requests per second, per user",
+                       "One user going too fast", "Millions of requests"],  // one cell per column (error); 1–8 rows (error)
+             "source": { ... } }],                     // required unless the figure has a source
+  "source": { ... } }
+```
+
+No motion. Rows become cards on phones.
+
+### timeline — events across weeks or years
+
+```jsonc
+{ "type": "timeline",
+  "events": [{ "when": "Beginning of 2022",   // required; the post's exact words; warn > 20 chars
+               "label": "177 Cassandra nodes",     // required
+               "source": { ... } }] }   // required (error); 2–8 events (error)
+```
+
+### custom — escape hatch
+
+```jsonc
+{ "type": "custom", "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 80\">...</svg>",
+  "source": { ... } }
+```
+
+Always warns `custom figure used`. `svg` must be a non-empty, well-formed XML string whose root is `<svg>` (error otherwise). Allowlist (anything else is an error):
+
+- Elements: `svg g rect circle ellipse line polyline polygon path text tspan title desc`.
+- Attributes: `x y x1 y1 x2 y2 cx cy r rx ry width height d points transform viewBox fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity font-size font-weight font-family text-anchor dominant-baseline class id role aria-label xmlns preserveAspectRatio`.
+- Never: `<script>`, `on...=` handlers, `href` to `javascript:` or `http(s):`, `<foreignObject>`, `<!DOCTYPE>`/`<!ENTITY>`, or values containing `url(`, `javascript:`, `data:`, `@import`, `expression(`. So no `style`, `<style>`, gradients, markers or images: use plain attributes and hex colours.
+
+Give it a `viewBox`; it scales to the card width but never above its natural width. No motion.

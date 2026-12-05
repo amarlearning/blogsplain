@@ -51,6 +51,7 @@ understanding, never by dumbing down: the goal is to raise the reader's level (N
 | many-to-one / one-to-many (coalescing, fan-out) | mechanism figure | yes, a short loop |
 | states and transitions (failover, leader election, migration phases) | state machine | highlight the current state per step |
 | how data or an ID is laid out (partition key, bucket, bitfield) | layout / bit diagram | no, or reveal parts in order |
+| which piece lives where (shard → server, key → node) | architecture or layout, not a flow | no |
 | a number before vs after | bars on one scale | grow bars once when seen |
 | a few options with trade-offs | comparison table | no |
 | events across weeks or months | timeline | no |
