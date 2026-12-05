@@ -1,12 +1,32 @@
-<h1 align="center">blogsplain</h1>
-
 <p align="center">
-  <b>Turn a hard engineering blog post into a visual lesson anyone can follow.</b><br>
-  A Claude skill. Give it a link, get back one HTML page that teaches the post step by step.
+  <img src="docs/img/banner.png" alt="blogsplain: hard engineering posts, taught one figure at a time. A dense Discord blog post becomes step 6 of 12 in a visual lesson, with an architecture figure." width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/img/hero.png" alt="The opening of a blogsplain lesson on how Discord stores trillions of messages" width="800">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0075de?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/Claude-skill-ffb110?style=flat-square" alt="Claude skill">
+  <img src="https://img.shields.io/badge/python-3.9%2B-62aef0?style=flat-square" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/dependencies-none-02093a?style=flat-square" alt="No dependencies">
+</p>
+
+<p align="center">
+  <b>Paste a link to a Discord, Stripe or Cloudflare engineering post.<br>
+  Get back one page that teaches it, step by step, with animated figures.</b>
+</p>
+
+<p align="center">
+  <a href="#see-it">Examples</a>&nbsp;&nbsp;&nbsp;
+  <a href="#get-started">Install</a>&nbsp;&nbsp;&nbsp;
+  <a href="#accurate-by-design">Why you can trust it</a>&nbsp;&nbsp;&nbsp;
+  <a href="#how-it-works">How it works</a>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/img/lesson.gif" alt="A blogsplain step playing: a sequence figure draws three reads, a fast answer, then a late answer from a busy node, showing why quiet reads slowed down" width="760">
+  <br>
+  <sub>Step 4 of a lesson on Discord's message database. Each figure plays as you scroll to it.</sub>
 </p>
 
 ---
