@@ -21,14 +21,6 @@
   <a href="#how-it-works">How it works</a>
 </p>
 
-<br>
-
-<p align="center">
-  <img src="docs/img/lesson.gif" alt="A blogsplain step playing: a sequence figure draws three reads, a fast answer, then a late answer from a busy node, showing why quiet reads slowed down" width="760">
-  <br>
-  <sub>Step 4 of a lesson on Discord's message database. Each figure plays as you scroll to it.</sub>
-</p>
-
 ---
 
 ## Why
@@ -40,6 +32,12 @@ numbers you need context to read.
 A summary doesn't fix that. It just makes the post shorter. **blogsplain teaches the post
 instead.** You finish the page able to explain how the system works to a colleague, not just
 knowing that it exists.
+
+<p align="center">
+  <img src="docs/img/lesson.gif" alt="A blogsplain step playing: a sequence figure draws three reads, a fast answer, then a late answer from a busy node, showing why quiet reads slowed down" width="760">
+  <br>
+  <sub>Step 4 of a lesson on Discord's message database. Each figure plays as you scroll to it.</sub>
+</p>
 
 ## What you get
 
