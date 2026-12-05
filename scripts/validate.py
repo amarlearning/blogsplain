@@ -57,13 +57,32 @@ def check_source(where: str, item: dict, required: bool) -> list[Issue]:
     return issues
 
 
+def check_caption(where: str, item: dict) -> list[Issue]:
+    """caption_note and illustrative, on a figure or (fallback) on its step."""
+    note = item.get("caption_note")
+    return list(chain(
+        err(f"{where}: caption_note must be a string") if note is not None and not isinstance(note, str)
+        else too_long(where, "caption_note", note, 80),
+        err(f"{where}: illustrative must be true or false") if "illustrative" in item and not isinstance(item["illustrative"], bool) else [],
+    ))
+
+
 def check_figure(where: str, fig: object, post: dict) -> list[Issue]:
     if not isinstance(fig, dict):
         return err(f"{where}: figure must be an object")
     check = FIGURE_CHECKS.get(fig.get("type"))
     if not check:
         return err(f"{where}: figure type '{fig.get('type')}' is not supported")
-    return check(where, fig, post)
+    return check_caption(where, fig) + check(where, fig, post)
+
+
+def check_metric(where: str, m: dict) -> list[Issue]:
+    return list(chain(
+        *(err(f"{where}: {k} must be a non-empty string") for k in ("label", "value")
+          if not (isinstance(m.get(k), str) and m[k].strip())),
+        err(f"{where}: previous must be a string") if "previous" in m and not isinstance(m["previous"], str) else [],
+        check_source(where, m, required=True),
+    ))
 
 
 def check_term(i: int, t: dict) -> list[Issue]:
@@ -88,11 +107,16 @@ def check_step(i: int, s: dict, post: dict) -> list[Issue]:
         warn(f"{where}: explain is {words(s.get('explain', ''))} words (limit 80)") if words(s.get("explain", "")) > 80 else [],
         err(f"{where}: link must be 'so', 'but' or null") if s.get("link") not in LINKS else [],
         warn(f"{where}: link ('so' or 'but') missing") if i > 0 and not s.get("link") else [],
-        too_long(where, "caption_note", s.get("caption_note"), 80),
-        err(f"{where}: illustrative must be true or false") if "illustrative" in s and not isinstance(s["illustrative"], bool) else [],
+        check_caption(where, s),
         check_source(where, s, required=False),
         check_figure(where, s.get("figure"), post) if "figure" in s else err(f"{where}: exactly one figure is required"),
+        check_metrics(where, s["metrics"]) if "metrics" in s else [],
     ))
+
+
+def check_metrics(where: str, metrics: object) -> list[Issue]:
+    items, bad = objs(where, "metric", metrics)
+    return list(chain(bad, *(check_metric(f"{where} metric {i + 1}", m) for i, m in enumerate(items))))
 
 
 def check_post(post: dict) -> list[Issue]:
@@ -393,8 +417,11 @@ BAD_VALUE = re.compile(r"url\(|javascript:|data:|@import|expression\(", re.I)
 
 def check_svg(where: str, svg: str) -> list[Issue]:
     """Allowlist gate: UNSAFE_SVG is only a prefilter; the parsed tree must use allowed elements/attributes."""
-    if UNSAFE_SVG.search(svg) or re.search(r"<!(DOCTYPE|ENTITY)", svg, re.I):
+    if UNSAFE_SVG.search(svg):
         return err(f"{where}: svg contains unsafe active content")
+    # the parser drops these before the allowlist sees them, but the page's HTML parser would not
+    if re.search(r"<[!?]", svg):
+        return err(f"{where}: svg must not contain comments, CDATA, processing instructions or DOCTYPE ('<!' or '<?')")
     try:
         root = ET.fromstring(svg)
     except ET.ParseError as e:

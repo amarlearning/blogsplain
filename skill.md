@@ -22,8 +22,9 @@ Files:
 1. **Fetch the full post.** Ask the fetch for every heading in order, every named component,
    how requests flow, every number exactly as written, the problems, and each migration step.
    Diagrams in posts are images, so their contents are unknown to you. If the post can't be
-   fetched in full, say so in your delivery note, mark every evidence you couldn't copy
-   verbatim `"paraphrase": true`, and never fill gaps from memory or other summaries.
+   fetched in full (truncated or unreachable), stop and tell the user: never write a lesson
+   from memory, other summaries or partial text. Use `"paraphrase": true` only for evidence in
+   the fetched post that can't be quoted verbatim, and say so in your delivery note.
 
 2. **Write the question and its answer.** `question` is what the post answers, from the
    reader's side ("Why did Discord's message database keep paging on-call, and what finally

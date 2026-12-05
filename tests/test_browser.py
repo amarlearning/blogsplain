@@ -546,5 +546,54 @@ class TableTimelineCustomTests(unittest.TestCase):
                                      "custom": ["img", True, True], "custom2": ["mine", "sb-r"]})
 
 
+
+# Validated-JSON injection: a payload forced past the validator into render() must stay inert text.
+INJECT = """<script>window.__probe = () => ({ title: document.title, pwned: window.__pwned || 0,
+  imgs: document.querySelectorAll(".fig img").length,
+  explains: [...document.querySelectorAll(".explain")].map((e) => e.textContent) });</script>"""
+
+
+def load_variant(edit, **kw) -> dict:
+    post = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    edit(post)
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "variant.json"
+        path.write_text(json.dumps(post), encoding="utf-8")
+        return load(path, probe=INJECT, wait_ms=800, **kw)
+
+
+@unittest.skipUnless(CHROME, "Google Chrome not found")
+class InjectionTests(unittest.TestCase):
+    def test_custom_svg_comment_payload_does_not_run(self):
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><!--> <img/src="x"/onerror=window.__pwned=7331> -->'
+               '<?x > <img/src="x"/onerror=window.__pwned=7332> ?><![CDATA[ <img/src="x"/onerror=window.__pwned=7333> ]]>'
+               '<rect width="5" height="5"/></svg>')
+
+        def edit(post):
+            next(s for s in post["steps"] if s["figure"]["type"] == "custom")["figure"]["svg"] = svg
+        r = load_variant(edit)
+        self.assertEqual((r["extra"]["pwned"], r["extra"]["imgs"]), (0, 0))
+        self.assertTrue(all(f["ready"] for f in r["figs"]), r["figs"])
+
+    def test_title_and_text_placeholders_stay_literal(self):
+        title = 'Reads"+(window.__pwned=9999)+"/*__FIGURES__*/'
+
+        def edit(post):
+            post["post"]["title"] = title
+            post["steps"][0]["explain"] = "Before {{TITLE}} after."
+        r = load_variant(edit)
+        self.assertEqual(r["extra"]["pwned"], 0)
+        self.assertEqual(r["extra"]["explains"][0], "Before {{TITLE}} after.")
+        self.assertEqual(len(r["figs"]), r["steps"])
+        self.assertTrue(r["extra"]["title"].startswith(title), r["extra"]["title"])
+
+    def test_html_comment_open_in_text_does_not_blank_page(self):
+        def edit(post):
+            post["steps"][1]["explain"] = "HTML comments look like <!--<script> in old pages."
+        r = load_variant(edit)
+        self.assertEqual(len(r["figs"]), r["steps"])
+        self.assertEqual(r["extra"]["explains"][1], "HTML comments look like <!--<script> in old pages.")
+
+
 if __name__ == "__main__":
     unittest.main()

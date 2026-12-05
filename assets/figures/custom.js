@@ -5,6 +5,10 @@
   FIGURES.custom = (fig, ctx) => {
     const doc = new DOMParser().parseFromString(fig.svg, "image/svg+xml"), svg = doc.documentElement;
     if (doc.querySelector("parsererror") || svg.localName !== "svg") throw new Error("custom svg could not be parsed");
+    // the HTML parser reads comments, PIs and CDATA differently from XML, so markup could hide in them
+    const it = doc.createNodeIterator(svg, NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_PROCESSING_INSTRUCTION | NodeFilter.SHOW_CDATA_SECTION);
+    const drop = []; for (let n; (n = it.nextNode());) drop.push(n);
+    drop.forEach((n) => n.remove());
     const pre = ctx.index < 0 ? "sb-" : `s${ctx.index}-`;
     svg.querySelectorAll("[id]").forEach((el) => { el.id = pre + el.id; });
     // without a viewBox the drawing would not scale with the card

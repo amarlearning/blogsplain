@@ -18,8 +18,27 @@ class RenderTests(unittest.TestCase):
         post = {"post": {"title": "T"}, "hook": "</script>x"}
         html = renderer.render(post, TEMPLATE, "const FIGURES = {};")
         self.assertIn("const FIGURES = {};", html)
-        self.assertIn("<\\/script>x", html)
+        self.assertIn("\\u003c/script>x", html)
         self.assertNotIn("</script>x", html)
+
+    def payload(self, html):
+        return html.split("const POST = ", 1)[1].rsplit(";</script>", 1)[0]
+
+    def test_payload_escapes_every_lt_and_line_separators(self):
+        post = {"post": {"title": "T"}, "hook": "old pages: <!--<script> \u2028 \u2029 <b>"}
+        payload = self.payload(renderer.render(post, TEMPLATE, ""))
+        self.assertNotIn("<", payload)
+        self.assertNotIn("\u2028", payload)
+        self.assertNotIn("\u2029", payload)
+        self.assertEqual(json.loads(payload), post)
+
+    def test_placeholders_are_substituted_in_one_pass(self):
+        post = {"post": {"title": 'Reads"+(document.title=9999)+"/*__FIGURES__*/'},
+                "hook": "{{TITLE}} and /*__POST_JSON__*/null and /*__FIGURES__*/"}
+        html = renderer.render(post, TEMPLATE, "const FIGURES = {};")
+        self.assertEqual(json.loads(self.payload(html)), post)
+        self.assertIn("<script>const FIGURES = {};</script>", html)
+        self.assertIn('<title>Reads"+(document.title=9999)+"/*__FIGURES__*/</title>', html)
 
     def test_render_title_is_escaped(self):
         html = renderer.render({"post": {"title": "A<B & C"}}, TEMPLATE, "")

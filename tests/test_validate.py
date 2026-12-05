@@ -243,7 +243,10 @@ class ValidateTests(unittest.TestCase):
                     '<svg><set attributeName="href" to="javascript:x"/></svg>', '<svg><iframe src="data:text/html,x"/></svg>',
                     '<svg><a href="//evil.com/x"/></svg>', '<svg><style>@import "x";</style></svg>',
                     '<svg><rect fill="url(#a)"/></svg>', '<svg><rect fill="&#117;rl(x)"/></svg>',
-                    '<svg><rect style="width:expression(x)"/></svg>', '<rect/>', '<svg><rect>', '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>'):
+                    '<svg><rect style="width:expression(x)"/></svg>', '<rect/>', '<svg><rect>', '<!DOCTYPE svg [<!ENTITY a "b">]><svg/>',
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><!--> <img/src="x"/onerror=document.title=7331> --><rect width="5" height="5"/></svg>',
+                    '<svg><![CDATA[<img/src="x"/onerror=document.title=7331>]]><rect/></svg>',
+                    '<?xml-stylesheet href="x"?><svg><rect/></svg>', '<svg><?x > <img/src="x"/onerror=document.title=7331> ?><rect/></svg>'):
             self.assertTrue(issues(c(bad), "error"), bad)
         ok = c('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" role="img" aria-label="x"><title>t</title>'
                '<g transform="translate(1,2)" class="a"><rect x="1" y="1" width="9" height="9" rx="2" fill="#fff" stroke="#000" stroke-width="2"/>'
@@ -251,6 +254,33 @@ class ValidateTests(unittest.TestCase):
                '<text x="1" y="2" font-size="9" text-anchor="middle">Hi <tspan font-weight="700">there</tspan></text></g></svg>')
         self.assertEqual(issues(ok, "error"), [])
         self.assertTrue(self.has(ok, "custom figure used", "warn"))
+
+        self.assertTrue(self.has(c('<svg><!-- note --><rect/></svg>'), "comments", "error"))
+
+    def test_figure_caption_note_and_illustrative(self):
+        t = lambda **kw: self.with_fig({"type": "table", "columns": ["A", "B"], "rows": [{"cells": ["x", "y"], "source": SRC}], **kw}, False)
+        self.assertEqual(issues(t(caption_note="x" * 80, illustrative=True)), [])
+        self.assertTrue(self.has(t(caption_note="x" * 81), "caption_note is 81 chars", "warn"))
+        self.assertTrue(self.has(t(caption_note=5), "caption_note must be a string", "error"))
+        self.assertTrue(self.has(t(illustrative="false"), "illustrative must be true or false", "error"))
+        p = lesson_post(); p["steps"][1].update(caption_note="x" * 81, illustrative="yes")
+        self.assertTrue(self.has(p, "caption_note is 81 chars", "warn"))
+        self.assertTrue(self.has(p, "illustrative must be true or false", "error"))
+
+    def test_metrics_are_validated(self):
+        def m(metrics):
+            p = lesson_post(); p["steps"][1]["metrics"] = metrics
+            return issues(p, "error")
+        good = {"label": "p99", "value": "15ms", "previous": "40ms", "source": SRC}
+        self.assertEqual(m([good, {k: good[k] for k in ("label", "value", "source")}]), [])
+        for bad, text in (("abc", "metric must be a list"), ([None], "every metric entry must be an object"),
+                          ([dict(good, label="")], "label must be a non-empty string"),
+                          ([dict(good, value=15)], "value must be a non-empty string"),
+                          ([dict(good, previous=40)], "previous must be a string"),
+                          ([dict(good, source=None)], "missing source.section"),
+                          ([dict(good, source=dict(SRC, url="ftp://x"))], "source.url must start with http")):
+            with self.subTest(text):
+                self.assertTrue(any(text in e for e in m(bad)), m(bad))
 
 
 if __name__ == "__main__":

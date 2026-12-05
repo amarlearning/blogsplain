@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Iterable
@@ -24,6 +25,8 @@ TEMPLATE = ASSETS / "template.html"
 FIGURES_DIR = ASSETS / "figures"
 PLACEHOLDER = "/*__POST_JSON__*/null"
 FIGURES_PLACEHOLDER = "/*__FIGURES__*/"
+TITLE_PLACEHOLDER = "{{TITLE}}"
+PLACEHOLDERS = re.compile("|".join(map(re.escape, (PLACEHOLDER, FIGURES_PLACEHOLDER, TITLE_PLACEHOLDER))))
 
 
 def load_figures_js() -> str:
@@ -34,12 +37,13 @@ def load_figures_js() -> str:
 def render(post: dict, template: str, figures_js: str) -> str:
     if "</script" in figures_js.lower():
         raise ValueError("figure JS contains '</script', which would end the inline script early")
-    # "</" inside a <script> would end it early; JSON allows the escaped form.
-    payload = json.dumps(post, ensure_ascii=False).replace("</", "<\\/")
+    # every "<" escaped, so no "</script" or "<!--" in a JSON string can change how the inline script parses
+    payload = (json.dumps(post, ensure_ascii=False).replace("<", "\\u003c")
+               .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
     title = post["post"]["title"].replace("&", "&amp;").replace("<", "&lt;")
-    # figures first: the payload placeholder must not be rewritten inside figure code
-    return (template.replace(FIGURES_PLACEHOLDER, figures_js, 1)
-            .replace(PLACEHOLDER, payload).replace("{{TITLE}}", title))
+    values = {PLACEHOLDER: payload, FIGURES_PLACEHOLDER: figures_js, TITLE_PLACEHOLDER: title}
+    # one pass: inserted text is never scanned again for placeholders
+    return PLACEHOLDERS.sub(lambda m: values[m.group(0)], template)
 
 
 def report(issues: Iterable[Issue]) -> int:

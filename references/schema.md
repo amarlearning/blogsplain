@@ -53,7 +53,9 @@ timeline, bars), `example-stripe.json` (flow, sequence, layout, states, table),
   "explain": "2–4 plain sentences.",  // required; warn > 80 words
   "figure": { "type": "...", ... },   // exactly one (error if missing)
   "metrics": [ { "label": "p99, fetching history", "value": "15ms", "previous": "40-125ms",
-                 "source": { ... } } ],     // optional; values exactly as the post writes them
+                 "source": { ... } } ],     // optional; values exactly as the post writes them.
+                                            // label, value: non-empty strings; previous: optional string;
+                                            // source required (error). Anything else is an error.
   "source": { ... }               // optional; checked when present
 }
 ```
@@ -64,9 +66,9 @@ Two consecutive steps with identical figures warn.
 
 - `type`: `architecture | sequence | flow | states | layout | bars | table | timeline | custom`. Anything else is an error.
 - `source`: optional on the figure. Where noted below it stands in for item sources.
-- `caption_note`: one line shown under the figure, ≤ 80 chars. Use it to say what was simplified or made up.
-- `illustrative: true`: adds the tag "Illustration, not measured". Use it when the values or scenario are made up. **Flow figures always get the tag**; the page draws it, you don't set it.
-- `caption_note` and `illustrative` may sit on the figure (as the examples do) or on the step. validate.py only checks them on the step (80-char warn; `illustrative` must be a boolean, error).
+- `caption_note`: optional string, one line shown under the figure, ≤ 80 chars (warn; not a string, error). Use it to say what was simplified or made up.
+- `illustrative: true`: optional boolean (error if not). Adds the tag "Illustration, not measured". Use it when the values or scenario are made up. **Flow figures always get the tag**; the page draws it, you don't set it.
+- Put both on the figure. The page also reads them from the step as a fallback, checked the same way.
 
 ## Sources and confidence
 
@@ -233,6 +235,6 @@ Always warns `custom figure used`. `svg` must be a non-empty, well-formed XML st
 
 - Elements: `svg g rect circle ellipse line polyline polygon path text tspan title desc`.
 - Attributes: `x y x1 y1 x2 y2 cx cy r rx ry width height d points transform viewBox fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity font-size font-weight font-family text-anchor dominant-baseline class id role aria-label xmlns preserveAspectRatio`.
-- Never: `<script>`, `on...=` handlers, `href` to `javascript:` or `http(s):`, `<foreignObject>`, `<!DOCTYPE>`/`<!ENTITY>`, or values containing `url(`, `javascript:`, `data:`, `@import`, `expression(`. So no `style`, `<style>`, gradients, markers or images: use plain attributes and hex colours.
+- Never: `<script>`, `on...=` handlers, `href` to `javascript:` or `http(s):`, `<foreignObject>`, anything starting `<!` or `<?` (comments, CDATA, `<!DOCTYPE>`, `<?xml ...?>`), or values containing `url(`, `javascript:`, `data:`, `@import`, `expression(`. So no `style`, `<style>`, gradients, markers or images: use plain attributes and hex colours.
 
 Give it a `viewBox`; it scales to the card width but never above its natural width. No motion.
