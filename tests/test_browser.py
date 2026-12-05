@@ -3,8 +3,6 @@
 Results come back through document.title: a probe script appended to the page
 collects the figure state once window.__lessonReady is set.
 """
-from __future__ import annotations
-
 import html
 import json
 import re

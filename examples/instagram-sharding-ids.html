@@ -1508,6 +1508,11 @@ const watchFigures = (post) => {
   });
   const io = new IntersectionObserver((entries) => entries.forEach((e) => figs.get(e.target).seen(e)), { threshold: [0, 0.5] });
   figs.forEach((_, card) => io.observe(card));
+  // the observer reports on the next drawn frame; settle what is on screen now so autoplay never waits on it
+  figs.forEach((f, card) => {
+    const r = card.getBoundingClientRect(), shown = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+    if (shown > 0) f.seen({ isIntersecting: true, intersectionRatio: r.height ? shown / r.height : 0 });
+  });
   // renderers pick their narrow layout when built; rebuild them when the breakpoint flips
   NARROW.addEventListener("change", () => figs.forEach((f) => f.rebuild()));
 };
