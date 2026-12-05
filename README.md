@@ -36,11 +36,13 @@
 <summary>Using Codex, Cursor, Gemini CLI or another agent?</summary>
 
 blogsplain is a plain `SKILL.md` skill. Your agent needs to be able to fetch web pages and run
-Python 3.9+. Clone it into the folder your agent loads skills from:
+Python 3.9+. Codex, Cursor and Gemini CLI all load skills from `~/.agents/skills`:
 
 ```bash
-git clone https://github.com/amarlearning/blogsplain <your-agent-skills-folder>/blogsplain
+git clone https://github.com/amarlearning/blogsplain ~/.agents/skills/blogsplain
 ```
+
+To install it by hand in Claude Code, clone it into `~/.claude/skills/blogsplain` instead.
 
 On older Claude Code versions, run `/plugin marketplace add amarlearning/blogsplain`, then
 `/plugin install blogsplain@blogsplain`.
