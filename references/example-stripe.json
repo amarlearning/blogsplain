@@ -31,8 +31,8 @@
     },
     {
       "term": "Token bucket",
-      "plain": "Each user has a bucket of tokens. A request spends one; tokens refill over time; an empty bucket means no.",
-      "example": "Saved-up tokens let a short burst through.",
+      "plain": "Each user has a bucket of tokens. A request takes one, more tokens slowly drip in, and an empty bucket means reject.",
+      "example": "No tokens left: requests are rejected until more drip in.",
       "source": {
         "section": "Building rate limiters in practice",
         "evidence": "We use the token bucket algorithm to do rate limiting"
@@ -110,7 +110,7 @@
       "kind": "mechanism",
       "link": "so",
       "takeaway": "The first limiter gives each user a bucket of tokens, and a request with no token left is turned away.",
-      "explain": "Each user may make N requests per second. Every request takes a token from that user's bucket, kept in Redis, and tokens drip back in over time. Saved-up tokens let a short burst through, as in a flash sale. Stripe calls this the most important limiter: it rejected millions of requests in one month, many from test-mode scripts gone wrong.",
+      "explain": "Each user may make N requests per second. Every request takes a token from that user's bucket, kept in Redis, and more tokens slowly drip in. Stripe also lets users burst briefly above the cap, as in a flash sale. Stripe calls this the most important limiter: it rejected millions of requests in one month, many from test-mode scripts gone wrong.",
       "figure": {
         "type": "sequence",
         "actors": [
@@ -301,23 +301,23 @@
       "kind": "mechanism",
       "link": "but",
       "takeaway": "Per-user limits don't protect the service as a whole, so part of the fleet is kept for critical requests.",
-      "explain": "The third limiter is a load shedder: it watches the fleet, not one user. Requests are critical, like creating a charge, or non-critical, like listing charges. A Redis cluster counts how many of each kind are running. With 20% reserved, non-critical requests beyond their 80% share get a 503.",
+      "explain": "The third limiter is a load shedder: it watches the fleet (all of Stripe's API servers), not one user. Requests are critical, like creating a charge, or non-critical, like listing charges. A Redis cluster counts how many of each kind are running. With 20% reserved, non-critical requests beyond their 80% share get a 503.",
       "figure": {
         "type": "layout",
         "total": 100,
-        "caption_note": "20% is the post's example reservation.",
+        "caption_note": "The post's example: non-critical capped at 80%, 20% kept for critical.",
         "fields": [
           {
-            "label": "Non-critical",
+            "label": "Non-critical cap",
             "size": 80,
             "unit": "%",
-            "description": "Listing charges and other non-critical calls. Past this share they are rejected with a 503."
+            "description": "Listing charges and other non-critical calls may use up to 80%. Past that they are rejected with a 503."
           },
           {
-            "label": "Critical",
+            "label": "Reserved",
             "size": 20,
             "unit": "%",
-            "description": "Reserved: kept free for critical calls such as creating charges."
+            "description": "Always kept free for critical calls such as creating charges."
           }
         ],
         "source": {
@@ -327,7 +327,7 @@
       },
       "source": {
         "section": "Fleet usage load shedder",
-        "evidence": "We have a Redis cluster that counts how many requests"
+        "evidence": "We always reserve a fraction of our infrastructure for critical requests."
       }
     },
     {
@@ -389,12 +389,12 @@
             }
           },
           {
-            "from": "posts",
+            "from": "test",
             "to": "all",
-            "label": "slowly let traffic back",
+            "label": "good again: slowly bring back",
             "source": {
               "section": "Worker utilization load shedder",
-              "evidence": "It's very important that shedding and bringing load happen slowly"
+              "evidence": "We can start to slowly bring traffic back."
             }
           }
         ],
@@ -422,7 +422,7 @@
       "id": "compare",
       "kind": "result",
       "link": "so",
-      "takeaway": "The deeper the defense, the rarer it fires: millions of rejections a month at the first, 100 at the last.",
+      "takeaway": "Per-user limits fire often, shedders rarely: millions of rejections a month at the first, 100 at the last.",
       "explain": "The two per-user limiters catch everyday misuse, often scripts that got out of hand. The two shedders rarely act, but they keep critical work going during incidents. Stripe's advice: start with the request rate limiter, and add the others as you need them.",
       "figure": {
         "type": "table",
@@ -573,6 +573,6 @@
   "unknowns": [
     "The post gives example settings (20 requests, 20% reserved), not Stripe's production thresholds.",
     "How Stripe decides which API methods count as critical.",
-    "Which error code each limiter returns: the post says to choose between 429 and 503."
+    "Which error code the other three limiters return: the post names 503 only for the fleet usage shedder."
   ]
 }

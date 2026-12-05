@@ -22,7 +22,7 @@
         "unit": "nodes",
         "source": {
           "section": "Several Months Later…",
-          "evidence": "From 177 Cassandra nodes to 72 ScyllaDB nodes"
+          "evidence": "we're going from running 177 Cassandra nodes to just 72 ScyllaDB nodes."
         }
       }
     ]
@@ -70,7 +70,7 @@
       "example": "A long pause freezes a node mid-request.",
       "source": {
         "section": "Changing Our Architecture",
-        "evidence": "Cassandra-compatible, written in C++, no garbage collector"
+        "evidence": "void of a garbage collector, since it's written in C++ rather than Java"
       }
     },
     {
@@ -97,10 +97,10 @@
         "sublabel": "huge servers",
         "kind": "client",
         "layer": 0,
-        "detail": "Servers with very large memberships send far more messages, and one announcement can send many people to the same channel at once.",
+        "detail": "People reading channels. One big announcement on a large server can send many of them to the same channel at once.",
         "source": {
-          "section": "Our Cassandra Troubles",
-          "evidence": "Servers with large memberships generate far more messages than small ones"
+          "section": "Data Services Serving Data",
+          "evidence": "Let's imagine a big announcement on a large server that notifies @everyone"
         }
       },
       {
@@ -120,10 +120,10 @@
         "sublabel": "Rust · gRPC",
         "kind": "service",
         "layer": 2,
-        "detail": "Roughly one gRPC endpoint per database query and no business logic. Their main job is request coalescing.",
+        "detail": "Roughly one gRPC endpoint per database query and no business logic. Their big feature is request coalescing.",
         "source": {
           "section": "Data Services Serving Data",
-          "evidence": "one gRPC endpoint per database query, no business logic"
+          "evidence": "roughly one gRPC endpoint per database query and intentionally contain no business logic"
         }
       },
       {
@@ -178,7 +178,7 @@
             "confidence": "inferred",
             "source": {
               "section": "Data Services Serving Data",
-              "evidence": "The client path is implied; the post doesn't describe it"
+              "evidence": "users are going to open the app and read the message"
             }
           },
           {
@@ -223,7 +223,7 @@
       "kind": "mechanism",
       "link": "so",
       "takeaway": "Messages are filed by channel and time window, so one channel's recent messages sit together.",
-      "explain": "Each message is stored under a key made of its channel ID and a bucket, a fixed window of time. Everything with the same key forms one partition. Each partition is copied to three nodes in the post's example. Loading a channel's latest messages reads the newest partition for that channel.",
+      "explain": "Each message is stored under a key made of its channel ID and a bucket, a fixed window of time. Everything with the same key forms one partition. Each partition is copied to three nodes in the post's example.",
       "figure": {
         "type": "layout",
         "fields": [
@@ -307,7 +307,7 @@
       "id": "quorum",
       "kind": "problem",
       "link": "so",
-      "takeaway": "Reads wait for a quorum of copies, so a busy node also slows reads of quiet channels.",
+      "takeaway": "Reads wait for a quorum of copies, so busy nodes also slow reads of quiet channels.",
       "explain": "Every read waits until a quorum, two of the three copies, has answered. A quiet channel can share nodes with a hot one. Its read then waits behind the rush. That is how one busy channel raised latency across the whole cluster.",
       "figure": {
         "type": "sequence",
@@ -501,7 +501,7 @@
             "confidence": "inferred",
             "source": {
               "section": "Data Services Serving Data",
-              "evidence": "The client path is implied; the post doesn't describe it"
+              "evidence": "users are going to open the app and read the message"
             }
           },
           {
@@ -542,7 +542,7 @@
       "id": "coalescing",
       "kind": "mechanism",
       "link": "so",
-      "takeaway": "Because one channel always reaches one instance, duplicate requests merge into one database query.",
+      "takeaway": "Routing each channel to one instance helps it merge duplicate requests into one database query.",
       "explain": "The first request for a row starts a worker task that queries the database. Requests for the same row that arrive meanwhile subscribe to that task instead of querying again. When the answer comes back, every subscriber gets it. This is request coalescing.",
       "figure": {
         "type": "flow",
@@ -582,15 +582,15 @@
       },
       "source": {
         "section": "Data Services Serving Data",
-        "evidence": "The big feature our data services provide is request coalescing."
+        "evidence": "We implemented consistent hash-based routing to our data services to enable more effective coalescing."
       }
     },
     {
       "id": "why-scylla",
       "kind": "change",
       "link": "but",
-      "takeaway": "Cassandra itself still had to go, and by 2020 every other Discord database ran on ScyllaDB.",
-      "explain": "ScyllaDB works like Cassandra but is written in C++, with no garbage collector to pause it. Discord had moved every other database to it by 2020. Messages, the biggest cluster at nearly 200 nodes, waited until ScyllaDB made reverse queries (reading in reverse order) fast.",
+      "takeaway": "Hot partitions got rarer, not gone, and ScyllaDB already ran every other Discord database.",
+      "explain": "Even with the data services, hot partitions and higher latency still happened, just less often. That bought time to move. ScyllaDB works like Cassandra but is written in C++, with no garbage collector to pause it, and by 2020 it ran every other Discord database. Messages, a big cluster at nearly 200 nodes, waited until ScyllaDB made reverse queries fast.",
       "figure": {
         "type": "timeline",
         "events": [
@@ -629,22 +629,22 @@
         ]
       },
       "source": {
-        "section": "Changing Our Architecture",
-        "evidence": "implemented performant reverse queries"
+        "section": "Data Services Serving Data",
+        "evidence": "We're still seeing hot partitions and increased latency on our Cassandra cluster"
       }
     },
     {
       "id": "migrator",
       "kind": "change",
       "link": "but",
-      "takeaway": "The stock migrator needed three months; one built from Discord's own Rust code needed nine days.",
+      "takeaway": "The stock migrator was estimated at three months; one built from Discord's own Rust code, at nine days.",
       "explain": "Trillions of old messages had to move with no downtime, and fast. ScyllaDB's Spark-based migrator estimated three months. So the team extended their data-service library, the same Rust code behind the data services, into a migrator. The new estimate was nine days.",
       "figure": {
         "type": "bars",
         "caption_note": "Three months drawn as 90 days.",
         "items": [
           {
-            "label": "Time to copy old messages",
+            "label": "Estimated time to copy",
             "before": "three months",
             "after": "nine days",
             "before_n": 90,
@@ -663,7 +663,7 @@
           "value": "3.2 million per second",
           "source": {
             "section": "A Very Big Migration",
-            "evidence": "up to 3.2 million messages per second"
+            "evidence": "migrating messages at speeds of up to 3.2 million per second."
           }
         }
       ],
@@ -726,7 +726,7 @@
             "kind": "call",
             "source": {
               "section": "A Very Big Migration",
-              "evidence": "Reads token ranges from the source database"
+              "evidence": "It reads token ranges from a database, checkpoints them locally via SQLite"
             }
           },
           {
@@ -736,7 +736,7 @@
             "kind": "return",
             "source": {
               "section": "A Very Big Migration",
-              "evidence": "Reads token ranges from the source database"
+              "evidence": "It reads token ranges from a database, checkpoints them locally via SQLite"
             }
           },
           {
@@ -746,7 +746,7 @@
             "kind": "call",
             "source": {
               "section": "A Very Big Migration",
-              "evidence": "Writes the token ranges into ScyllaDB"
+              "evidence": "and then firehoses them into ScyllaDB."
             }
           },
           {
@@ -805,7 +805,7 @@
       "kind": "result",
       "link": "so",
       "takeaway": "In May 2022 ScyllaDB took over as the messages database, behind the same data services.",
-      "explain": "The cluster went from 177 nodes to 72. Each ScyllaDB node holds more, 9 TB of disk against about 4 TB on average for a Cassandra node, so fewer nodes store the same trillions of messages. The data sits on fast local SSDs, mirrored with RAID to a persistent disk.",
+      "explain": "The post calls ScyllaDB a much more efficient database: the cluster went from 177 nodes to 72, and each node has 9 TB of disk instead of about 4 TB on average. The data sits on local SSDs, mirrored with RAID to a persistent disk.",
       "figure": {
         "type": "architecture",
         "show": [
@@ -824,7 +824,7 @@
             "confidence": "inferred",
             "source": {
               "section": "Data Services Serving Data",
-              "evidence": "The client path is implied; the post doesn't describe it"
+              "evidence": "users are going to open the app and read the message"
             }
           },
           {
@@ -861,7 +861,7 @@
           "previous": "177",
           "source": {
             "section": "Several Months Later…",
-            "evidence": "From 177 Cassandra nodes to 72 ScyllaDB nodes"
+            "evidence": "we're going from running 177 Cassandra nodes to just 72 ScyllaDB nodes."
           }
         },
         {
@@ -870,7 +870,7 @@
           "previous": "4 TB avg",
           "source": {
             "section": "Several Months Later…",
-            "evidence": "Each ScyllaDB node has 9 TB of disk space"
+            "evidence": "Each ScyllaDB node has 9 TB of disk space, up from the average of 4 TB per Cassandra node."
           }
         }
       ],
@@ -938,8 +938,8 @@
   ],
   "takeaways": [
     "Your partition key decides where the hot spots are. Keying by channel made the busiest channels the pressure points.",
-    "With quorum reads, one overloaded node slows every query that touches it, not just the hot one.",
-    "A thin service in front of a struggling database can buy months: routing by key and coalescing duplicate reads cut the load before any migration.",
+    "With quorum reads, overloaded nodes slow every query that touches them, not just the hot one.",
+    "A thin service in front of a struggling database can buy time: routing by key and coalescing duplicate reads cut the load before any migration.",
     "Building the migration tool from code you already run beat tuning a generic one: three months became nine days."
   ],
   "unknowns": [

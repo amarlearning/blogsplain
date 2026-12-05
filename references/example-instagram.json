@@ -153,7 +153,7 @@
       "kind": "mechanism",
       "link": "so",
       "takeaway": "Time fills the highest bits, so an ID made in a later millisecond is always the bigger number.",
-      "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them.",
+      "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them, as long as the shards' clocks agree.",
       "figure": {
         "type": "table",
         "illustrative": true,
@@ -212,38 +212,34 @@
       "id": "logical-shards",
       "kind": "mechanism",
       "link": "but",
-      "takeaway": "The shard field names a logical shard, not a server, so data can move between machines.",
-      "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). Each logical shard is a slice of data that lives on some database server, and one server can hold several. The ID records the slice, not the machine. So a slice can move to another server and every ID it already made still names the right slice.",
+      "takeaway": "Machines change, so the shard field names a logical shard, not a server, and old IDs stay valid.",
+      "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). The field records which logical shard made the ID, not which machine that shard runs on. So if shard 3 were moved to another database server, every ID it had already made would still name the right shard.",
       "figure": {
-        "type": "flow",
-        "pattern": "spread",
-        "caption_note": "Which shard sits on which server is made up.",
-        "sources": [
+        "type": "states",
+        "illustrative": true,
+        "caption_note": "A made-up move; the post's point is only that the ID names the shard.",
+        "states": [
           {
-            "id": "s1",
-            "label": "Logical shard 1"
+            "id": "on-a",
+            "label": "Shard 3 on server A",
+            "note": "An ID made here reads 5,000 | 3 | 900."
           },
           {
-            "id": "s2",
-            "label": "Logical shard 2"
-          },
-          {
-            "id": "s3",
-            "label": "Logical shard 3"
-          },
-          {
-            "id": "s4",
-            "label": "Logical shard 4"
+            "id": "on-b",
+            "label": "Shard 3 on server B",
+            "note": "The same ID, 5,000 | 3 | 900, still names shard 3."
           }
         ],
-        "targets": [
+        "transitions": [
           {
-            "id": "a",
-            "label": "Database server A"
-          },
-          {
-            "id": "b",
-            "label": "Database server B"
+            "from": "on-a",
+            "to": "on-b",
+            "label": "shard moved",
+            "confidence": "inferred",
+            "source": {
+              "section": "ID structure",
+              "evidence": "13 bits represent the logical shard ID"
+            }
           }
         ],
         "source": {
@@ -330,6 +326,7 @@
   ],
   "unknowns": [
     "What a shard does if it needs more than 1,024 IDs in one millisecond.",
-    "How logical shards are moved between database servers in practice."
+    "How logical shards are moved between database servers in practice.",
+    "How closely the shards' clocks agree, which decides how exact the time order is across shards."
   ]
 }
