@@ -153,6 +153,20 @@ python3 -m unittest discover tests
 
 The browser tests use Google Chrome and are skipped if it isn't installed.
 
+## Evals
+
+[`evals/`](evals/) holds 20 test cases built on real posts (Discord, Stripe, Figma, Cloudflare, Meta, Notion
+and more), including a roundup and a dead link where the skill must stop instead of writing a lesson. Before
+you change `SKILL.md` or a figure renderer, run the skill on a few cases, then check each run against your
+own copy of the post:
+
+```bash
+python3 evals/check_lesson.py <run-outputs-folder> <post.txt>
+```
+
+It checks that every number appears in the post, every quote is found in it, and `look.py` sees no layout
+faults. Compare against the old skill to catch regressions; keep some cases unseen while you tune.
+
 ## License
 
 [MIT](LICENSE)
