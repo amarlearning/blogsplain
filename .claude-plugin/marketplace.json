@@ -7,7 +7,7 @@
       "name": "blogsplain",
       "source": "./",
       "description": "Turn a hard engineering blog post into a visual lesson: plain-language steps, each proved by one accurate, sourced, animated figure.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "learning",
       "tags": ["agent-skills", "system-design", "explainer", "visualization", "diagrams"]
     }

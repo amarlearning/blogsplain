@@ -221,33 +221,39 @@
   const overlapArea = (r, s) => Math.max(0, Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x)) * Math.max(0, Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  // ---- layout: fixed position per component. "h": layers are columns; "v": layers are rows ----
-  const layout = (sys, dir) => {
+  // ---- layout. "h": layers are columns; "v": layers are rows. Only the layers a figure shows take a row
+  // (or column), in their order; a box keeps its slot within its layer, so it moves only when a layer
+  // before it is left out ----
+  const layout = (sys, dir, keep) => {
     const g = dir === "h" ? H : V;
     const groups = sys.layers.map((_, i) => sys.components.filter((c) => c.layer === i));
     const most = Math.max(1, ...groups.map((c) => c.length));
     const span = (n, size) => n * size + (n - 1) * g.gapCross;
     const crossSize = dir === "h" ? NODE_H : NODE_W, mainSize = dir === "h" ? NODE_W : NODE_H;
-    const mainTotal = sys.layers.length * mainSize + (sys.layers.length - 1) * g.gapMain;
+    const mainTotal = keep.length * mainSize + (keep.length - 1) * g.gapMain;
+    const slot = (li) => keep.indexOf(li);
     // phones: never narrower than the longest callout (32 chars), nodes centred
     const width = dir === "h" ? g.padX * 2 + mainTotal : Math.max(g.padX * 2 + span(most, NODE_W), CALLOUT_MAX_W + 8);
     const crossStart = dir === "h" ? g.top : (width - span(most, NODE_W)) / 2;
     const pos = Object.fromEntries(groups.flatMap((grp, li) => grp.map((c, ri) => {
-      const main = (dir === "h" ? g.padX : g.top) + li * (mainSize + g.gapMain);
+      const main = (dir === "h" ? g.padX : g.top) + slot(li) * (mainSize + g.gapMain);
       const cross = crossStart + (span(most, crossSize) - span(grp.length, crossSize)) / 2 + ri * (crossSize + g.gapCross);
       return [c.id, dir === "h" ? { x: main, y: cross } : { x: cross, y: main }];
     })));
     const height = dir === "h" ? g.top + span(most, NODE_H) + g.padB : g.top + mainTotal + g.padB;
-    const lanes = sys.layers.map((_, i) => dir === "h"
-      ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
-      : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" });
+    const lanes = sys.layers.map((_, li) => {
+      const i = slot(li);
+      return dir === "h"
+        ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
+        : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" };
+    });
     return { dir, width, height, pos, lanes };
   };
-  const cache = new WeakMap();   // post → { h, v }
-  const layoutFor = (post, dir) => {
-    const c = cache.get(post) || {};
-    if (!c[dir]) { c[dir] = layout(post.system, dir); cache.set(post, c); }
-    return c[dir];
+  const cache = new WeakMap();   // post → { "h:0,2": layout, ... }
+  const layoutFor = (post, dir, keep) => {
+    const c = cache.get(post) || {}, k = `${dir}:${keep}`;
+    if (!c[k]) { c[k] = layout(post.system, dir, keep); cache.set(post, c); }
+    return c[k];
   };
 
   // ---- edge geometry: smooth cubic between layers, side-curve within a layer ----
@@ -283,20 +289,33 @@
     return spots.find((r) => cost(r) === 0) || spots.reduce((best, r) => (cost(r) < cost(best) ? r : best));
   };
 
-  // callouts stack upward above their component, kept inside the frame. On phones edges meet a box at its
-  // top and bottom centre, so a callout drops below the box when only the top is taken.
-  const calloutBoxes = (callouts, L, edges) => callouts.reduce((acc, c) => {
-    const k = acc.count[c.on] || 0, p = L.pos[c.on], w = calloutW(c.text);
+  // callouts sit next to their component, on the cheapest spot: covering a lane title, box, edge label or
+  // other callout costs most, drifting a row away from the box next, then covering an edge's end (phones:
+  // edges meet a box at its top and bottom centre), then sliding sideways. A callout right above or below another
+  // box reads as that box's, so that space costs like an obstacle. The frame grows to fit, so only the sides are clamped.
+  const calloutBoxes = (callouts, L, edges, obstacles, shown) => callouts.reduce((placed, c) => {
+    const p = L.pos[c.on], w = calloutW(c.text), h = 22;
     const linked = (up) => edges.some((e) => {
       const o = e.from === c.on ? e.to : e.to === c.on ? e.from : null;
       return o && (up ? L.pos[o].y < p.y : L.pos[o].y > p.y);
     });
-    const below = L.dir === "v" && linked(true) && !linked(false);
-    return {
-      count: { ...acc.count, [c.on]: k + 1 },
-      boxes: [...acc.boxes, { c, x: clamp(p.x + NODE_W / 2 - w / 2, 2, L.width - w - 2), y: below ? p.y + NODE_H + 6 + k * 26 : p.y - 28 - k * 26, w, h: 22 }],
-    };
-  }, { count: {}, boxes: [] }).boxes;
+    // every edge between rows ends at the bottom centre of the upper box and the top centre of the lower one
+    const ends = L.dir !== "v" ? [] : edges.flatMap((e) => {
+      const [a, b] = [L.pos[e.from], L.pos[e.to]].sort((m, n) => m.y - n.y);
+      return a.y === b.y ? [] : [{ x: a.x + NODE_W / 2 - 3, y: a.y + NODE_H, w: 6, h: 40 }, { x: b.x + NODE_W / 2 - 3, y: b.y - 40, w: 6, h: 40 }];
+    });
+    const theirs = shown.filter((id) => id !== c.on).map((id) => ({ x: L.pos[id].x, y: L.pos[id].y - 34, w: NODE_W, h: NODE_H + 68 }));
+    const belowFirst = L.dir === "v" && linked(true) && !linked(false);
+    const hard = [...obstacles, ...placed];
+    // centred, flush with either side of the box, or just clear of something in the way (a lane title, say)
+    const xs = [p.x + NODE_W / 2 - w / 2, p.x, p.x + NODE_W - w, p.x - w / 2, p.x + NODE_W - w / 2,
+      ...hard.flatMap((o) => [o.x + o.w + 6, o.x - w - 6])].map((x) => clamp(x, 2, L.width - w - 2));
+    const ys = [0, 1, 2, 3].flatMap((j) => (belowFirst ? [1, 0] : [0, 1]).map((below) => ({ j, y: below ? p.y + NODE_H + 6 + j * 26 : p.y - 28 - j * 26 })));
+    const spots = ys.flatMap(({ j, y }) => xs.map((x) => ({ c, x, y, w, h, j })));
+    const cost = (r) => 10 * hard.reduce((s, o) => s + overlapArea(r, o), 0) + 200 * r.j
+      + [...ends, ...theirs].reduce((s, o) => s + overlapArea(r, o), 0) + Math.abs(r.x + w / 2 - p.x - NODE_W / 2) / 2;
+    return [...placed, spots.reduce((best, r) => (cost(r) < cost(best) ? r : best))];
+  }, []);
 
   // ---- svg fragments; ids carry the step index so figures on one page never collide ----
   const nodeSvg = (c, p, cls) => `
@@ -323,7 +342,7 @@
     const d = edgePath(L.pos[e.from], L.pos[e.to], L.dir);
     const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], L) : null;
     return { svg: acc.svg + edgeSvg(e, i, d, lbl, pre), placed: lbl ? [...acc.placed, lbl] : acc.placed };
-  }, { svg: "", placed: [] }).svg;
+  }, { svg: "", placed: [] });
 
   const calloutSvg = ({ c, x, y, w, h }) => `<g class="callout ${esc(c.kind)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>
     <text x="${x + w / 2}" y="${y + 15}" text-anchor="middle">${esc(c.text)}</text></g>`;
@@ -344,24 +363,31 @@
 
   FIGURES.architecture = (fig, ctx) => {
     const sys = ctx.post.system;
-    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
     const pre = `s${ctx.index}-`;
     const show = new Set(fig.show), focus = new Set(fig.focus || []);
     const comps = sys.components.filter((c) => show.has(c.id));
     const shownLayers = new Set(comps.map((c) => c.layer));
+    const keep = sys.layers.map((_, i) => i).filter((i) => shownLayers.has(i));
+    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h", keep);
     const edges = fig.edges || [];
     const cls = (c) => [focus.has(c.id) && "focus", focus.size && !focus.has(c.id) && "dim", c.confidence === "inferred" && "inferred"].filter(Boolean).join(" ");
 
     const build = () => {
-      const callouts = calloutBoxes(fig.callouts || [], L, edges);
       const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
-      // grow the frame to fit stacked callouts; node positions stay as laid out for the page
+      const titleBoxes = L.lanes.map((l, i) => {
+        const w = sys.layers[i].length * CH_CALLOUT + 8;   // + slack: the estimate runs short on wide glyphs
+        return { x: l.anchor === "middle" ? l.tx - w / 2 : l.tx, y: l.ty - 13, w, h: 17 };
+      }).filter((_, i) => shownLayers.has(i));
+      // edge labels first: they must sit on their curve, while a callout has spots all round its box
+      const e = edgesSvg(edges, L, [...nodeBoxes, ...titleBoxes], pre);
+      const callouts = calloutBoxes(fig.callouts || [], L, edges, [...nodeBoxes, ...titleBoxes, ...e.placed], comps.map((c) => c.id));
+      // grow the frame to fit stacked callouts
       const top = Math.min(0, ...callouts.map((b) => b.y - 4)), bottom = Math.max(L.height, ...callouts.map((b) => b.y + b.h + 4));
       return `<svg viewBox="0 ${top} ${L.width} ${bottom - top}" style="max-width:${L.width}px" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
         + defsSvg(pre)
         + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
           <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
-        + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
+        + `<g class="edges">${e.svg}</g>`
         + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
         + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
         + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
@@ -375,7 +401,7 @@
       // columns that would shrink labels below MIN_LABEL_PX give way to the rows layout
       const w = svg.getBoundingClientRect().width;
       if (L.dir === "h" && w > 0 && w * LABEL_PX < L.width * MIN_LABEL_PX) {
-        L = layoutFor(ctx.post, "v");
+        L = layoutFor(ctx.post, "v", keep);
         root.innerHTML = build();
         svg = root.querySelector("svg");
       }
