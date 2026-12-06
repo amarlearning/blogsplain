@@ -446,7 +446,8 @@
 (() => {
   const S = '.fig[data-type="bars"]';
   const WIDE = { W: 800, labelW: 200 }, NARROW = { W: 440, labelW: 0 };
-  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 8, LFONT = 14, LCH = 8.4;
+  // VCH: width per value character at 13px; Inter semibold tabular digits run ~8.6px
+  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 9, LFONT = 14, LCH = 8.4;
   const MOVE = { duration: 500, easing: "ease-in-out" };
 
   document.head.insertAdjacentHTML("beforeend", `<style>
