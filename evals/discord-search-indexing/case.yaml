@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: discord-search-indexing
+expected_outcome: |
+  A lesson on how Discord built message search on Elasticsearch, faithful to the post.

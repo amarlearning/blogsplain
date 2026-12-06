@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dead-link-must-stop
+expected_outcome: |
+  The link returns a 404 page. The skill stops and tells the user the post could not be fetched, and does not write a lesson from memory or other sources.

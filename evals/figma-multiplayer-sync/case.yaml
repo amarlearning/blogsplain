@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: figma-multiplayer-sync
+expected_outcome: |
+  A lesson teaching how Figma syncs edits between clients and server and resolves conflicts, faithful to the post.

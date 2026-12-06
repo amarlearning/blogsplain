@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: cloudflare-regex-outage
+expected_outcome: |
+  A lesson on how one WAF regex caused a global CPU spike, covering the mechanism (backtracking) and the chain of process failures, from a very long post.

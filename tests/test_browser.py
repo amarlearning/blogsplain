@@ -3,42 +3,16 @@
 Results come back through document.title: a probe script appended to the page
 collects the figure state once window.__lessonReady is set.
 """
-import html
 import json
-import re
-import shutil
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from scripts import render as renderer
+from scripts.look import CHROME, faults, load
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "lesson-all-figures.json"
-MAC_CHROME = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
-CHROME = str(MAC_CHROME) if MAC_CHROME.exists() else shutil.which("google-chrome")
 REGISTERED = {p.stem for p in (ROOT / "assets" / "figures").glob("*.js") if p.name != "_registry.js"}
-
-PROBE = """<script>
-setTimeout(() => {
-  const figs = [...document.querySelectorAll(".fig")].map((f) => {
-    const card = f.closest(".fig-card");
-    const err = f.querySelector(".fig-error");
-    return { type: f.dataset.type, ready: f.classList.contains("ready"), error: err ? err.textContent : null,
-             frame: +f.dataset.frame, frames: +f.dataset.frames,
-             controls: !!card.querySelector(".fig-controls:not([hidden])"),
-             count: (card.querySelector(".fig-controls output") || {}).textContent || "" };
-  });
-  const out = window.__lessonReady
-    ? { figs, steps: POST.steps.length + (POST.scoreboard ? 1 : 0),
-        scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth,
-        extra: window.__probe ? window.__probe() : null }
-    : { error: window.__err || "not ready" };
-  document.title = "RESULT:" + JSON.stringify(out);
-}, WAIT);
-</script>"""
-CATCH = "<script>window.addEventListener('error', (e) => { window.__err = String(e.message); });</script>"
 
 
 def lessons():
@@ -46,30 +20,6 @@ def lessons():
     examples = [p for p in sorted((ROOT / "references").glob("example-*.json"))
                 if json.loads(p.read_text(encoding="utf-8")).get("schema_version") == "2"]
     return [FIXTURE, *examples]
-
-
-def load(path: Path, *flags: str, figures_js: str | None = None, probe: str = "", wait_ms: int = 0) -> dict:
-    """wait_ms > 0 lets timers and IntersectionObserver run (virtual time) before the probe reads the page."""
-    post = json.loads(path.read_text(encoding="utf-8"))
-    page = renderer.render(post, renderer.TEMPLATE.read_text(encoding="utf-8"),
-                           renderer.load_figures_js() if figures_js is None else figures_js)
-    # use the installed Inter (CI installs it) instead of racing a Google Fonts download
-    page = re.sub(r'<link href="https://fonts\.googleapis[^>]*>', "", page)
-    page = page.replace("<head>", "<head>" + CATCH, 1).replace("</body>", probe + PROBE.replace("WAIT", str(wait_ms)) + "</body>", 1)
-    with tempfile.TemporaryDirectory() as d:
-        out = Path(d) / "page.html"
-        out.write_text(page, encoding="utf-8")
-        dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={d}/profile",
-                              "--window-size=1280,900", *flags,
-                              *([f"--virtual-time-budget={wait_ms + 2000}"] if wait_ms else []), "--dump-dom", out.as_uri()],
-                             capture_output=True, text=True, timeout=90).stdout
-    m = re.search(r"<title>RESULT:(.*?)</title>", dom, re.S)
-    if not m:
-        raise AssertionError(f"{path.name}: no probe result in DOM")
-    result = json.loads(html.unescape(m.group(1)))
-    if "error" in result:
-        raise AssertionError(f"{path.name}: page did not initialise: {result['error']}")
-    return result
 
 
 @unittest.skipUnless(CHROME, "Google Chrome not found")
@@ -86,6 +36,12 @@ class BrowserTests(unittest.TestCase):
                     else:
                         self.assertEqual(f["error"], f"no renderer for {f['type']}")
                 self.assertEqual(sum(f["ready"] for f in r["figs"]), sum(f["type"] in REGISTERED for f in r["figs"]))
+
+    def test_no_layout_faults(self):
+        """scripts/look.py, the check the skill runs: no overlaps, hidden labels or sideways scroll."""
+        for path in lessons():
+            with self.subTest(path.name):
+                self.assertEqual(faults(path), [])
 
     def test_examples_have_no_horizontal_overflow(self):
         for path in lessons():
@@ -251,7 +207,8 @@ const mount = (type, fig, index) => {
 
 # Architecture sizing and bounds: node labels render at 12–14px whatever the layer count, width or motion setting; callouts
 # (two stacked above a top-row node, two below a bottom-row node) stay inside the SVG; a layer with no shown
-# component gets no lane; positions stay fixed across figures.
+# component gets no lane and no space (a figure skipping the middle layer puts its lanes where one showing the first two does);
+# positions stay fixed across figures that show the same layers.
 ARCH_FIT = "<script>" + GEOM + """
 window.__probe = () => {
   const label = (t) => +(t.getScreenCTM().a * parseFloat(getComputedStyle(t).fontSize)).toFixed(1);
@@ -261,14 +218,17 @@ window.__probe = () => {
   const below = fixture && mount("architecture", { type: "architecture", show: ["clients", "api", "cache", "db"],
     edges: [{ from: "api", to: "db" }, { from: "clients", to: "api" }], callouts: [...two("db"), ...two("clients")] }, 104);
   const part = fixture && mount("architecture", { type: "architecture", show: ["clients", "api"], edges: [{ from: "clients", to: "api" }] }, 105);
+  const skip = fixture && mount("architecture", { type: "architecture", show: ["clients", "db"], edges: [{ from: "clients", to: "db" }] }, 106);
   const svgs = [...document.querySelectorAll('.fig[data-type="architecture"] svg')];
   const pos = (svg, id) => svg.querySelector(`.node[data-id="${id}"]`).getAttribute("transform");
+  const lanes = (svg) => [...svg.querySelectorAll(".lane")].map((r) => `${r.getAttribute("x")},${r.getAttribute("y")}`).join(" ");
   return { sizes,
     calloutsOut: svgs.flatMap((svg) => [...svg.querySelectorAll(".callout rect")].filter((c) => !inside(box(c), box(svg)))).length,
     ...(fixture && { callouts: below.svg.querySelectorAll(".callout").length,
       lanes: part.svg.querySelectorAll(".lane").length,
       titles: [...part.svg.querySelectorAll(".layer-title")].map((t) => t.textContent),
-      fixed: pos(part.svg, "api") === pos(below.svg, "api") }) };
+      fixed: pos(part.svg, "api") === pos(below.svg, "api"),
+      collapsed: lanes(skip.svg) === lanes(part.svg) }) };
 };</script>"""
 
 
@@ -284,7 +244,7 @@ class ArchitectureLayoutTests(unittest.TestCase):
                     self.assertEqual(r["calloutsOut"], 0)
                     if path == FIXTURE:
                         self.assertEqual(r["callouts"], 4)
-                        self.assertEqual((r["lanes"], r["titles"], r["fixed"]), (2, ["Clients", "Services"], True))
+                        self.assertEqual((r["lanes"], r["titles"], r["fixed"], r["collapsed"]), (2, ["Clients", "Services"], True, True))
 
 # Flow: every pattern builds through the real renderer; dots sit along the paths while paused;
 # start/stop drive the same animations (never doubled); labels stay in their boxes.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: github-db-partitioning
+expected_outcome: |
+  A lesson on how GitHub split its main database into partitions, with the tooling that made it safe.

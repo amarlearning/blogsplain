@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: shopify-pods-short-post
+expected_outcome: |
+  A short, accurate lesson on Shopify's pods architecture; the post is short, so the lesson should be short too and not padded.

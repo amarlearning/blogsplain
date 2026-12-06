@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gitlab-database-outage
+expected_outcome: |
+  A lesson on the GitLab database deletion incident and why every backup failed, with dated events on a timeline.

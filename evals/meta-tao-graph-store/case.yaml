@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: meta-tao-graph-store
+expected_outcome: |
+  A lesson on TAO's objects-and-associations model and its caching tiers, faithful to the post.

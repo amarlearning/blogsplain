@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dropbox-sync-engine-rewrite
+expected_outcome: |
+  A lesson on why and how Dropbox rewrote its sync engine; the post is essay-like, so the lesson must still find a mechanism chain without inventing one.

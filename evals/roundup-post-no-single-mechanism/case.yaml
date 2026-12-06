@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: roundup-post-no-single-mechanism
+expected_outcome: |
+  The post is a roundup of many announcements with no single mechanism. The skill says so and either asks which piece to teach or explains the limits, rather than inventing a mechanism chain.

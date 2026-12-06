@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: notion-postgres-sharding
+expected_outcome: |
+  A lesson on how Notion sharded Postgres and migrated to it, faithful to the post.

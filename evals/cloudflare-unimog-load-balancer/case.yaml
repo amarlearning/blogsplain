@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: cloudflare-unimog-load-balancer
+expected_outcome: |
+  A lesson on how Unimog balances connections across servers in a data centre, from a very long post.

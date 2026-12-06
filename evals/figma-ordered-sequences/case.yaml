@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: figma-ordered-sequences
+expected_outcome: |
+  A lesson on fractional indexing for ordered sequences in multiplayer editing, from a short algorithm-heavy post.
