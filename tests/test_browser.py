@@ -118,7 +118,7 @@ class ControllerIsolationTests(unittest.TestCase):
                                       "atStart": {"frame": "0", "focusUsable": True}})
 
     def test_throwing_loop_does_not_stop_other_figures(self):
-        r = load(FIXTURE, "--window-size=1280,2400", figures_js=BAD_LOOP, wait_ms=3000)
+        r = load(FIXTURE, "--window-size=1280,4000", figures_js=BAD_LOOP, wait_ms=3000)
         bars, arch = r["figs"][0], r["figs"][1]
         self.assertEqual(bars["error"], "start boom")
         self.assertEqual(arch["type"], "architecture")

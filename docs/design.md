@@ -55,7 +55,7 @@ Hero:    dateline · title (pixel face, highlighted word) · the question · [Re
 Scoreboard (optional): before→after bars figure for the headline numbers
 Words you'll need: 2–6 term cards (term, plain meaning, tiny example)
 Lesson: 5–14 steps, stacked, page scrolls normally
-   ┌ Step n · kind pill ─────────────────────────────────┐
+   ┌ Step n of N · kind ─────────────────────────────────┐
    │ Takeaway (h3, the caption, one sentence)            │
    │ Explanation (2–4 sentences, plain)                  │
    │ ┌ figure ─────────────────────────────────────────┐ │
@@ -64,12 +64,12 @@ Lesson: 5–14 steps, stacked, page scrolls normally
    │ └─────────────────────────────────────────────────┘ │
    │ Source: Section, "evidence"                          │
    └──────────────────────────────────────────────────────┘
-   steps joined by a connector word: "But…" / "So…" (from JSON)
+   steps divided by a thin line carrying "so" or "but" (from JSON)
 Takeaways (dark card) · Open questions (white card)
 Footer
 ```
 
-A slim progress rail on the left (desktop) lists step takeaways; click to jump. Hidden on phones.
+One reading column. A thin blue bar under the top bar fills as you scroll through the steps.
 
 ## JSON format (schema_version "2")
 
@@ -164,7 +164,7 @@ type and same data; a step with no `link` after the first; fewer than 2 terms; `
 4. Flow figures are always marked illustrative and show no numbers unless sourced.
 5. Autoplay once on view (not click-to-start), with replay.
 6. Each step has exactly one figure; no text-only steps.
-7. A left progress rail on desktop, hidden on phones.
+7. One reading column; a thin progress bar under the top bar instead of a side rail.
 8. Layout fields without sizes render equal width (for composite keys like `(channel_id, bucket)`).
 
 ## Left to the builder
