@@ -141,8 +141,8 @@
   .tab-body .copy { background: rgba(255,255,255,.12); }
   .tab-body .copy:hover { background: rgba(255,255,255,.2); }
   .tab-body code.inline { font: 400 14px/1.5 var(--mono); background: rgba(0,0,0,.05); border-radius: 4px; padding: 2px 6px; }
-  .ask { margin: 12px 0 0; padding: 12px 16px; background: var(--canvas); border-radius: 12px 12px 12px 4px; font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
-  .needs { margin: 32px 0 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: 13px; color: var(--graphite); }
+  .tab-body .ask { margin: 12px 0 0; padding: 12px 16px; background: var(--canvas); border-radius: 12px 12px 12px 4px; font-size: 15px; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
+  .needs { margin: 0; padding: 16px 32px; border-top: 1px solid var(--line); background: #fafafa; font-size: 13px; line-height: 1.5; color: var(--stone); }
 
   footer { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 128px; padding: 32px 0 56px; border-top: 1px solid var(--line); font-size: 13px; color: var(--graphite); }
   footer p { margin: 0 auto 0 0; }
@@ -174,6 +174,7 @@
     .points { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 80px; }
     .install { padding-top: 80px; }
     .tab-body { padding: 20px 16px; }
+    .needs { padding: 14px 16px; }
     .tab-body li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     footer { margin-top: 80px; }
   }
@@ -256,8 +257,8 @@
             <p class="ask">Explain this post visually: https://stripe.com/blog/rate-limiters</p></div></li>
           <li><span class="n">3</span><div><h3>Open the page</h3><p>You get one HTML file, like <code class="inline">stripe-rate-limiters.html</code>, that works offline.</p></div></li>
         </ol>
-        <p class="needs">Needs an agent that can fetch web pages and run Python 3.12 or newer. No other dependencies.</p>
       </div>
+      <p class="needs">Needs an agent that can fetch web pages and run Python 3.12 or newer. No other dependencies.</p>
     </div>
   </section>
 
