@@ -9,23 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   /* Lab-notebook tokens: white page, neutral greys, one blue action, a pixel face for headlines,
-     raised buttons, accent hues that carry meaning. --canvas is the light fill inside figures. */
+     raised buttons, few colours and each one meaning something. --canvas is the light fill inside figures. */
   :root {
     --blue: #2563eb; --blue-dark: #1d4ed8; --canvas: #f5f5f5; --white: #ffffff; --ink: #171717;
     --ink-95: rgba(23,23,23,.95); --ink-60: rgba(23,23,23,.62); --ink-40: rgba(23,23,23,.4); --ink-20: rgba(23,23,23,.2);
-    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #c7d6fa;
-    --marigold: #ffb110; --coral: #f64932; --saffron: #e89d01; --mocha: #b18164;
-    --signal-blue: #097fe8; --sky-wash: #62aef0; --midnight: #02093a;
+    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #b3c8f8;
+    /* gofunc's palette and nothing else: white, a neutral grey scale, one blue, its pale tint (#eaf3ff / #bed5f7)
+       and the lavender highlight. Problems are near-black, results blue; tests/test_render.py enforces the list */
+    --problem: #171717; --note: #e5e5e5;
     --line: #e5e5e5; --line-strong: #d4d4d4;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --pixel: "Geist Pixel", ui-monospace, SFMono-Regular, Menlo, monospace;
     --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --ease: 200ms ease;
     /* step kinds: the colour of each step tells you where it sits in the story */
-    --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
+    --kind-context: #f3f3f3; --kind-problem: #171717; --kind-mechanism: #d4d4d4; --kind-change: #b3c8f8; --kind-result: #2563eb;
     /* component kinds (architecture figures) */
-    --k-client: #757575; --k-lb: #62aef0; --k-service: #097fe8; --k-worker: #ffb110;
-    --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
+    --k-client: #a3a3a3; --k-lb: #737373; --k-service: #2563eb; --k-worker: #525252;
+    --k-cache: #b3c8f8; --k-queue: #737373; --k-database: #171717; --k-storage: #525252; --k-external: #d4d4d4;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--white); color: var(--ink-95); font: 400 16px/1.5 var(--sans); font-feature-settings: "lnum"; -webkit-font-smoothing: antialiased; }
@@ -94,8 +95,8 @@
   .step:first-child { border-top: 0; padding-top: 8px; }
   .step:last-child { padding-bottom: 0; }
   .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 400 22px/1 var(--pixel); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; background: var(--signal-blue); }
-  .connector.but::before { background: var(--coral); }
+  .connector::before { content: ""; width: 24px; height: 3px; background: var(--blue); }
+  .connector.but::before { background: var(--problem); }
   .step-meta { display: flex; align-items: center; gap: 8px; font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); font-variant-numeric: tabular-nums; }
   .pill { display: inline-block; border-radius: 6px; padding: 4px 8px; font: 600 12px/16px var(--sans); letter-spacing: 0; color: var(--ink); background: var(--kc); }
   .pill.light { color: #fff; }
@@ -113,7 +114,7 @@
   .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px rgba(37,99,235,.05); }
   .fig { position: relative; padding: 16px; min-width: 0; }
   .fig > svg { display: block; width: 100%; height: auto; }
-  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: #f3f3f3; color: var(--ink); font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fafafa; min-height: 52px; }
   .fig-foot[hidden] { display: none; }
   .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
@@ -126,11 +127,11 @@
 
   /* ---- closing ---- */
   .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .takeaways { background: var(--sky-tint); border: 1px solid #cfe0fb; color: var(--ink); border-radius: 16px; padding: 32px; }
+  .takeaways { background: var(--sky-tint); border: 1px solid #bed5f7; color: var(--ink); border-radius: 16px; padding: 32px; }
   .takeaways h2, .unknowns h2 { font: 400 24px/1.25 var(--pixel); letter-spacing: -.01em; margin: 0 0 12px; }
   .takeaways ul, .unknowns ul { margin: 0; padding: 0; list-style: none; }
   .takeaways li, .unknowns li { position: relative; padding: 12px 0 12px 24px; }
-  .takeaways li { border-top: 1px solid #cfe0fb; color: var(--ink-95); }
+  .takeaways li { border-top: 1px solid #bed5f7; color: var(--ink-95); }
   .takeaways li::before, .unknowns li::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; background: var(--blue); }
   .unknowns { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
   .unknowns h2 { color: var(--ink); }
@@ -207,14 +208,15 @@
   ${S} .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
   ${S} .dot { fill: var(--blue); }
   ${S} .callout text { font: 600 12px/1 var(--sans); fill: var(--ink); }
-  ${S} .callout.problem rect { fill: var(--coral); }
-  ${S} .callout.fix rect { fill: var(--sky-wash); }
-  ${S} .callout.note rect { fill: var(--marigold); }
-  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--midnight); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
+  ${S} .callout.problem rect { fill: var(--problem); }
+  ${S} .callout.problem text { fill: #fff; }
+  ${S} .callout.fix rect { fill: var(--peach); }
+  ${S} .callout.note rect { fill: var(--note); }
+  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
   ${S} .detail[hidden] { display: none; }
   ${S} .detail button { float: right; margin: -4px -8px 0 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 4px; padding: 4px 8px; font: 500 12px/1 var(--sans); cursor: pointer; }
   ${S} .detail p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
-  ${S} .detail em { color: var(--marigold); font-style: normal; }
+  ${S} .detail em { color: var(--peach); font-style: normal; }
   @media (prefers-reduced-motion: reduce) { ${S} .dot { display: none; } }
   </style>`);
 
@@ -492,7 +494,7 @@
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
   ${S} .bar.before, ${S} .swatch.before { fill: #a3a3a3; stroke: #a3a3a3; }
-  ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
+  ${S} .bar.after, ${S} .swatch.after { fill: var(--blue); stroke: var(--blue); }
   ${S} .bar > rect { stroke: none; }
   ${S} .bar.range > rect { fill-opacity: .6; }
   ${S} .bar .cap { stroke-width: 2; }
@@ -627,12 +629,12 @@
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
   ${S} .edge { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
-  ${S} .edge.hot { stroke: var(--coral); stroke-width: 2.2; }
+  ${S} .edge.hot { stroke: var(--blue); stroke-width: 2.2; }
   ${S} .edge.idle { stroke: var(--line-strong); }
   ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); }
   ${S} .node.via rect.box { fill: var(--canvas); }
   ${S} .node text { font-weight: 500; fill: var(--ink); }
-  ${S} .node rect.box.hot { fill: var(--coral); stroke: var(--coral); }
+  ${S} .node rect.box.hot { fill: var(--blue); stroke: var(--blue); }
   ${S} .node.hot text { fill: #fff; font-weight: 600; }
   ${S} .node.idle { opacity: .55; }
   ${S} .lane { fill: var(--white); stroke: var(--line-strong); }
@@ -838,7 +840,7 @@
     const aria = `Illustration: ${names(fig.sources)} to ${fig.via ? `${fig.via.label} to ` : ""}${names(fig.targets)}; ${WORDS[fig.pattern](hotIdx >= 0 ? fig.targets[hotIdx].label : "")}.`;
 
     const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
-      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#f64932", 5)}</defs>`
+      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#2563eb", 5)}</defs>`
       + edges + viaSvg + srcs.map(nodeSvg).join("") + tgts.map(nodeSvg).join("")
       + plan.dots.map((p) => `<circle class="dot" r="${p.big ? 6 : 4}" cx="0" cy="0"/>`).join("")
       + `</svg>`;
@@ -963,9 +965,9 @@
   ${S} .msg.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
   ${S} .msg text { font-weight: 500; fill: var(--ink-95); }
   ${S} .msg.return text, ${S} .msg.inferred text { fill: var(--graphite); }
-  ${S} .msg.note .lbl-bg { fill: var(--marigold); }
+  ${S} .msg.note .lbl-bg { fill: var(--note); }
   ${S} .msg.note text { fill: var(--ink); }
-  ${S} .msg.note.inferred .lbl-bg { fill: #ffe3a6; stroke: var(--saffron); }
+  ${S} .msg.note.inferred .lbl-bg { fill: var(--canvas); stroke: var(--ink-40); }
   ${S} .dot { fill: var(--blue); }
   </style>`);
 
@@ -1379,13 +1381,13 @@
 const POST = {"schema_version": "2", "post": {"title": "Sharding & IDs at Instagram", "company": "Instagram", "url": "https://instagram-engineering.com/sharding-ids-at-instagram-1cf5a71e5a5c", "published": "2012-04-17", "author": "Mike Krieger", "highlight": "IDs"}, "question": "How can many separate databases each make new IDs on their own, and still have the IDs sort by time?", "hook": "Instagram packs three things into every 64-bit ID: when it was made, which shard made it, and a counter for IDs made in the same millisecond.", "terms": [{"term": "Shard", "plain": "One slice of the data. Each shard holds part of the rows and makes its own new IDs.", "example": "Shard 7 holds its own share of the rows, and makes IDs only for them.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"term": "Logical shard", "plain": "A numbered slice of data that is not tied to one particular machine.", "example": "The ID says “shard 7”, not “server B”.", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"term": "Bit", "plain": "One binary digit. A 64-bit ID is a whole number written with 64 of them, highest first.", "example": "41 bits can count about 2.2 trillion milliseconds.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"term": "Epoch", "plain": "The moment a clock starts counting from.", "example": "The time field counts milliseconds since Instagram's own chosen start date.", "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}], "steps": [{"id": "needs", "kind": "context", "link": null, "takeaway": "Every ID must be made on any shard, sort by time, stay unique, and fit in 64 bits.", "explain": "Instagram splits its data across many shards, and each shard has to hand out new IDs by itself. The IDs should sort by time, so the newest items can be found by sorting IDs. Each need is met by one part of the ID.", "figure": {"type": "table", "columns": ["Need", "Part of the ID that meets it"], "rows": [{"cells": ["Sort by time", "A 41-bit timestamp, placed first"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"cells": ["Made on any shard", "A 13-bit logical shard ID"], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"cells": ["Unique within one millisecond", "A 10-bit counter that wraps at 1024"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, {"cells": ["Fit in 64 bits", "41 + 13 + 10 = 64 bits"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "layout", "kind": "mechanism", "link": "so", "takeaway": "Each 64-bit ID packs three fields: 41 bits of time, 13 bits of shard, 10 bits of counter.", "explain": "Read the ID from its highest bit to its lowest. First comes the time it was made, in milliseconds since a custom epoch. Then the logical shard that made it. Last, a counter. Each field has a fixed place, so simple bit math can pull the time or the shard back out of any ID.", "figure": {"type": "layout", "total": 64, "fields": [{"label": "Timestamp", "size": 41, "unit": "bits", "description": "Milliseconds since a custom epoch. Being highest, it decides the sort order."}, {"label": "Shard ID", "size": 13, "unit": "bits", "description": "Which logical shard made the ID, not which machine it runs on."}, {"label": "Sequence", "size": 10, "unit": "bits", "description": "A per-shard counter, modulo 1024, that separates IDs made in the same millisecond."}], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "sortable", "kind": "mechanism", "link": "so", "takeaway": "Time fills the highest bits, so an ID made in a later millisecond is always the bigger number.", "explain": "Comparing two numbers starts at the highest bits. If two IDs were made in different milliseconds, the time field decides, and the shard and counter can't change the order. So sorting IDs as plain numbers sorts them by when they were made, whichever shard made them, as long as the shards' clocks agree.", "figure": {"type": "table", "illustrative": true, "caption_note": "Made-up values; only the order of the fields comes from the post.", "columns": ["Sorted position", "Time field (ms)", "Shard field", "Counter field"], "rows": [{"cells": ["1st", "5,000", "8,000", "900"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"cells": ["2nd: same time and shard, so the counter decides", "5,000", "8,000", "901"], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, {"cells": ["3rd: later time wins, even from a smaller shard number", "5,001", "3", "0"], "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}]}, "source": {"section": "ID structure", "evidence": "41 bits for time in milliseconds", "paraphrase": true}}, {"id": "logical-shards", "kind": "mechanism", "link": "but", "takeaway": "Machines change, so the shard field names a logical shard, not a server, and old IDs stay valid.", "explain": "13 bits leave room for 8,192 shard numbers (2 to the 13th). The field records which logical shard made the ID, not which machine that shard runs on. So if shard 3 were moved to another database server, every ID it had already made would still name the right shard.", "figure": {"type": "states", "illustrative": true, "caption_note": "A made-up move; the post's point is only that the ID names the shard.", "states": [{"id": "on-a", "label": "Shard 3 on server A", "note": "An ID made here reads 5,000 | 3 | 900."}, {"id": "on-b", "label": "Shard 3 on server B", "note": "The same ID, 5,000 | 3 | 900, still names shard 3."}], "transitions": [{"from": "on-a", "to": "on-b", "label": "shard moved", "confidence": "inferred", "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}], "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "13 bits represent the logical shard ID", "paraphrase": true}}, {"id": "sequence", "kind": "mechanism", "link": "but", "takeaway": "Two IDs from one shard in the same millisecond would clash, so a per-shard counter breaks the tie.", "explain": "Time and shard bits alone can repeat: one shard can save two rows in the same millisecond. The last 10 bits hold the shard's own counter, which goes up by one per ID and wraps after 1023. That allows up to 1,024 IDs per shard per millisecond, with no shard ever asking another for a number.", "figure": {"type": "sequence", "illustrative": true, "caption_note": "Made-up times and numbers; IDs written as time | shard | counter.", "actors": [{"id": "a", "label": "Save request A"}, {"id": "b", "label": "Save request B"}, {"id": "shard", "label": "Shard 7"}], "messages": [{"from": "a", "to": "shard", "label": "new row at ms 5,000", "kind": "call"}, {"from": "shard", "to": "a", "label": "ID 5,000 | 7 | 900", "kind": "return"}, {"from": "b", "to": "shard", "label": "new row, same millisecond", "kind": "call"}, {"from": "shard", "to": "b", "label": "ID 5,000 | 7 | 901", "kind": "return"}, {"from": "shard", "to": "shard", "label": "after 1023 the counter wraps to 0", "kind": "note"}], "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}, "source": {"section": "ID structure", "evidence": "10 bits auto-incrementing sequence, modulus 1024", "paraphrase": true}}], "takeaways": ["Put the time field first when sorting by time is a core access pattern: number order becomes time order.", "Name a logical placement in the ID, not a machine, so the data can move as the system grows.", "A small per-shard counter handles bursts without any coordination between shards."], "unknowns": ["What a shard does if it needs more than 1,024 IDs in one millisecond.", "How logical shards are moved between database servers in practice.", "How closely the shards' clocks agree, which decides how exact the time order is across shards."]};
 
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
-const LIGHT_KINDS = new Set(["mechanism", "result"]);   // dark pills take white text
+const LIGHT_KINDS = new Set(["problem", "result"]);   // dark pills take white text
 const LINK_WORD = { so: "So…", but: "But…" };
 const FRAME_MS = 900;
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NARROW = window.matchMedia("(max-width: 900px)");
 // accent cast for renderers; the second value flips text to white
-const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
+const ACCENTS = [["#b3c8f8", 0], ["#e5e5e5", 0], ["#2563eb", 1], ["#525252", 1], ["#eaf3ff", 0], ["#171717", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

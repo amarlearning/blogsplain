@@ -18,9 +18,9 @@
   ${S} .msg.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
   ${S} .msg text { font-weight: 500; fill: var(--ink-95); }
   ${S} .msg.return text, ${S} .msg.inferred text { fill: var(--graphite); }
-  ${S} .msg.note .lbl-bg { fill: var(--marigold); }
+  ${S} .msg.note .lbl-bg { fill: var(--note); }
   ${S} .msg.note text { fill: var(--ink); }
-  ${S} .msg.note.inferred .lbl-bg { fill: #ffe3a6; stroke: var(--saffron); }
+  ${S} .msg.note.inferred .lbl-bg { fill: var(--canvas); stroke: var(--ink-40); }
   ${S} .dot { fill: var(--blue); }
   </style>`);
 

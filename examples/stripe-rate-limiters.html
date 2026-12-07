@@ -9,23 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   /* Lab-notebook tokens: white page, neutral greys, one blue action, a pixel face for headlines,
-     raised buttons, accent hues that carry meaning. --canvas is the light fill inside figures. */
+     raised buttons, few colours and each one meaning something. --canvas is the light fill inside figures. */
   :root {
     --blue: #2563eb; --blue-dark: #1d4ed8; --canvas: #f5f5f5; --white: #ffffff; --ink: #171717;
     --ink-95: rgba(23,23,23,.95); --ink-60: rgba(23,23,23,.62); --ink-40: rgba(23,23,23,.4); --ink-20: rgba(23,23,23,.2);
-    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #c7d6fa;
-    --marigold: #ffb110; --coral: #f64932; --saffron: #e89d01; --mocha: #b18164;
-    --signal-blue: #097fe8; --sky-wash: #62aef0; --midnight: #02093a;
+    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #b3c8f8;
+    /* gofunc's palette and nothing else: white, a neutral grey scale, one blue, its pale tint (#eaf3ff / #bed5f7)
+       and the lavender highlight. Problems are near-black, results blue; tests/test_render.py enforces the list */
+    --problem: #171717; --note: #e5e5e5;
     --line: #e5e5e5; --line-strong: #d4d4d4;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --pixel: "Geist Pixel", ui-monospace, SFMono-Regular, Menlo, monospace;
     --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --ease: 200ms ease;
     /* step kinds: the colour of each step tells you where it sits in the story */
-    --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
+    --kind-context: #f3f3f3; --kind-problem: #171717; --kind-mechanism: #d4d4d4; --kind-change: #b3c8f8; --kind-result: #2563eb;
     /* component kinds (architecture figures) */
-    --k-client: #757575; --k-lb: #62aef0; --k-service: #097fe8; --k-worker: #ffb110;
-    --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
+    --k-client: #a3a3a3; --k-lb: #737373; --k-service: #2563eb; --k-worker: #525252;
+    --k-cache: #b3c8f8; --k-queue: #737373; --k-database: #171717; --k-storage: #525252; --k-external: #d4d4d4;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--white); color: var(--ink-95); font: 400 16px/1.5 var(--sans); font-feature-settings: "lnum"; -webkit-font-smoothing: antialiased; }
@@ -94,8 +95,8 @@
   .step:first-child { border-top: 0; padding-top: 8px; }
   .step:last-child { padding-bottom: 0; }
   .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 400 22px/1 var(--pixel); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; background: var(--signal-blue); }
-  .connector.but::before { background: var(--coral); }
+  .connector::before { content: ""; width: 24px; height: 3px; background: var(--blue); }
+  .connector.but::before { background: var(--problem); }
   .step-meta { display: flex; align-items: center; gap: 8px; font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); font-variant-numeric: tabular-nums; }
   .pill { display: inline-block; border-radius: 6px; padding: 4px 8px; font: 600 12px/16px var(--sans); letter-spacing: 0; color: var(--ink); background: var(--kc); }
   .pill.light { color: #fff; }
@@ -113,7 +114,7 @@
   .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px rgba(37,99,235,.05); }
   .fig { position: relative; padding: 16px; min-width: 0; }
   .fig > svg { display: block; width: 100%; height: auto; }
-  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: #f3f3f3; color: var(--ink); font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fafafa; min-height: 52px; }
   .fig-foot[hidden] { display: none; }
   .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
@@ -126,11 +127,11 @@
 
   /* ---- closing ---- */
   .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .takeaways { background: var(--sky-tint); border: 1px solid #cfe0fb; color: var(--ink); border-radius: 16px; padding: 32px; }
+  .takeaways { background: var(--sky-tint); border: 1px solid #bed5f7; color: var(--ink); border-radius: 16px; padding: 32px; }
   .takeaways h2, .unknowns h2 { font: 400 24px/1.25 var(--pixel); letter-spacing: -.01em; margin: 0 0 12px; }
   .takeaways ul, .unknowns ul { margin: 0; padding: 0; list-style: none; }
   .takeaways li, .unknowns li { position: relative; padding: 12px 0 12px 24px; }
-  .takeaways li { border-top: 1px solid #cfe0fb; color: var(--ink-95); }
+  .takeaways li { border-top: 1px solid #bed5f7; color: var(--ink-95); }
   .takeaways li::before, .unknowns li::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; background: var(--blue); }
   .unknowns { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
   .unknowns h2 { color: var(--ink); }
@@ -207,14 +208,15 @@
   ${S} .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
   ${S} .dot { fill: var(--blue); }
   ${S} .callout text { font: 600 12px/1 var(--sans); fill: var(--ink); }
-  ${S} .callout.problem rect { fill: var(--coral); }
-  ${S} .callout.fix rect { fill: var(--sky-wash); }
-  ${S} .callout.note rect { fill: var(--marigold); }
-  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--midnight); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
+  ${S} .callout.problem rect { fill: var(--problem); }
+  ${S} .callout.problem text { fill: #fff; }
+  ${S} .callout.fix rect { fill: var(--peach); }
+  ${S} .callout.note rect { fill: var(--note); }
+  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
   ${S} .detail[hidden] { display: none; }
   ${S} .detail button { float: right; margin: -4px -8px 0 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 4px; padding: 4px 8px; font: 500 12px/1 var(--sans); cursor: pointer; }
   ${S} .detail p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
-  ${S} .detail em { color: var(--marigold); font-style: normal; }
+  ${S} .detail em { color: var(--peach); font-style: normal; }
   @media (prefers-reduced-motion: reduce) { ${S} .dot { display: none; } }
   </style>`);
 
@@ -492,7 +494,7 @@
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
   ${S} .bar.before, ${S} .swatch.before { fill: #a3a3a3; stroke: #a3a3a3; }
-  ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
+  ${S} .bar.after, ${S} .swatch.after { fill: var(--blue); stroke: var(--blue); }
   ${S} .bar > rect { stroke: none; }
   ${S} .bar.range > rect { fill-opacity: .6; }
   ${S} .bar .cap { stroke-width: 2; }
@@ -627,12 +629,12 @@
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
   ${S} .edge { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
-  ${S} .edge.hot { stroke: var(--coral); stroke-width: 2.2; }
+  ${S} .edge.hot { stroke: var(--blue); stroke-width: 2.2; }
   ${S} .edge.idle { stroke: var(--line-strong); }
   ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); }
   ${S} .node.via rect.box { fill: var(--canvas); }
   ${S} .node text { font-weight: 500; fill: var(--ink); }
-  ${S} .node rect.box.hot { fill: var(--coral); stroke: var(--coral); }
+  ${S} .node rect.box.hot { fill: var(--blue); stroke: var(--blue); }
   ${S} .node.hot text { fill: #fff; font-weight: 600; }
   ${S} .node.idle { opacity: .55; }
   ${S} .lane { fill: var(--white); stroke: var(--line-strong); }
@@ -838,7 +840,7 @@
     const aria = `Illustration: ${names(fig.sources)} to ${fig.via ? `${fig.via.label} to ` : ""}${names(fig.targets)}; ${WORDS[fig.pattern](hotIdx >= 0 ? fig.targets[hotIdx].label : "")}.`;
 
     const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
-      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#f64932", 5)}</defs>`
+      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#2563eb", 5)}</defs>`
       + edges + viaSvg + srcs.map(nodeSvg).join("") + tgts.map(nodeSvg).join("")
       + plan.dots.map((p) => `<circle class="dot" r="${p.big ? 6 : 4}" cx="0" cy="0"/>`).join("")
       + `</svg>`;
@@ -963,9 +965,9 @@
   ${S} .msg.inferred .lbl-bg { stroke: var(--ink-20); stroke-dasharray: 3 3; }
   ${S} .msg text { font-weight: 500; fill: var(--ink-95); }
   ${S} .msg.return text, ${S} .msg.inferred text { fill: var(--graphite); }
-  ${S} .msg.note .lbl-bg { fill: var(--marigold); }
+  ${S} .msg.note .lbl-bg { fill: var(--note); }
   ${S} .msg.note text { fill: var(--ink); }
-  ${S} .msg.note.inferred .lbl-bg { fill: #ffe3a6; stroke: var(--saffron); }
+  ${S} .msg.note.inferred .lbl-bg { fill: var(--canvas); stroke: var(--ink-40); }
   ${S} .dot { fill: var(--blue); }
   </style>`);
 
@@ -1379,13 +1381,13 @@
 const POST = {"schema_version": "2", "post": {"title": "Scaling your API with rate limiters", "company": "Stripe", "url": "https://stripe.com/blog/rate-limiters", "published": "2017-03-30", "author": "Paul Tarjan", "highlight": "rate limiters"}, "question": "How does Stripe keep its API up when one user, or a whole incident, sends more work than the servers can handle?", "hook": "Four limiters, one for each kind of overload. The first turns away millions of requests a month; the last, only 100.", "terms": [{"term": "Rate limiter", "plain": "Turns away a user's requests once they go faster than an agreed pace.", "example": "N requests per second for each user.", "source": {"section": "Request rate limiter", "evidence": "This rate limiter restricts each user to N requests per second."}}, {"term": "Load shedder", "plain": "Drops lower-priority work when the whole service is short of capacity, whoever sent it.", "example": "During an incident, test-mode requests are dropped first.", "source": {"section": "Rate limiters and load shedders", "evidence": "A load shedder makes its decisions based on the whole state of the system"}}, {"term": "Token bucket", "plain": "Each user has a bucket of tokens. A request takes one, more tokens slowly drip in, and an empty bucket means reject.", "example": "No tokens left: requests are rejected until more drip in.", "source": {"section": "Building rate limiters in practice", "evidence": "We use the token bucket algorithm to do rate limiting"}}, {"term": "Critical request", "plain": "A request Stripe must not drop because money depends on it.", "example": "Creating a charge is critical; listing charges is not.", "source": {"section": "Fleet usage load shedder", "evidence": "critical API methods (e.g. creating charges) and non-critical methods (e.g. listing charges.)"}}, {"term": "429 and 503", "plain": "HTTP error codes. 429 means too many requests: slow down. 503 means the service is unavailable right now.", "example": "A shed non-critical request gets a 503.", "source": {"section": "Building rate limiters in practice", "evidence": "HTTP 429 (Too Many Requests) or HTTP 503"}}], "steps": [{"id": "overload", "kind": "problem", "link": null, "takeaway": "When work arrives faster than servers can finish it, a line forms and every user waits in it.", "explain": "Stripe's API serves every user from the same servers. One user's traffic spike, a runaway script, a flood of low-priority calls or an internal failure can each push in more work than the servers can finish. Then everyone's requests wait, critical ones like creating charges included.", "figure": {"type": "flow", "pattern": "queue", "sources": [{"id": "script", "label": "Runaway script"}, {"id": "u2", "label": "Another user"}, {"id": "u3", "label": "Another user"}], "via": {"id": "line", "label": "Waiting requests"}, "targets": [{"id": "w1", "label": "API server"}, {"id": "w2", "label": "API server"}], "source": {"section": "Introduction", "evidence": "One of your users is responsible for a spike in traffic"}}, "source": {"section": "Introduction", "evidence": "One of your users is responsible for a spike in traffic"}}, {"id": "request-rate", "kind": "mechanism", "link": "so", "takeaway": "The first limiter gives each user a bucket of tokens, and a request with no token left is turned away.", "explain": "Each user may make N requests per second. Every request takes a token from that user's bucket, kept in Redis, and more tokens slowly drip in. Stripe also lets users burst briefly above the cap, as in a flash sale. Stripe calls this the most important limiter: it rejected millions of requests in one month, many from test-mode scripts gone wrong.", "figure": {"type": "sequence", "actors": [{"id": "client", "label": "User's script"}, {"id": "lim", "label": "Rate limiter"}, {"id": "redis", "label": "Redis bucket"}, {"id": "api", "label": "API"}], "messages": [{"from": "client", "to": "lim", "label": "request", "kind": "call"}, {"from": "lim", "to": "redis", "label": "take a token for this user", "kind": "call", "source": {"section": "Building rate limiters in practice", "evidence": "every Stripe user has a bucket"}}, {"from": "redis", "to": "lim", "label": "token taken", "kind": "return"}, {"from": "lim", "to": "api", "label": "pass the request on", "kind": "call"}, {"from": "client", "to": "lim", "label": "many more requests, same second", "kind": "call"}, {"from": "lim", "to": "redis", "label": "take a token", "kind": "call"}, {"from": "redis", "to": "lim", "label": "bucket empty", "kind": "return"}, {"from": "lim", "to": "client", "label": "429 Too Many Requests", "kind": "return", "confidence": "inferred"}, {"from": "redis", "to": "redis", "label": "tokens drip back in over time", "kind": "note"}], "source": {"section": "Building rate limiters in practice", "evidence": "We use the token bucket algorithm to do rate limiting"}, "illustrative": true, "caption_note": "The exchange is made up; 429 is our guess at the error code."}, "metrics": [{"label": "Requests rejected in one month", "value": "millions", "source": {"section": "Request rate limiter", "evidence": "It has rejected millions of requests this month alone"}}], "source": {"section": "Request rate limiter", "evidence": "The first one, the Request Rate Limiter, is by far the most important one."}}, {"id": "concurrent", "kind": "mechanism", "link": "but", "takeaway": "A pace limit doesn't stop retries piling onto slow, costly endpoints, so the second caps requests in progress.", "explain": "Some endpoints take a lot of work. When they slow down, users retry, and every retry adds load to the endpoint that is already struggling. This limiter counts how many requests a user has running at once, for example 20. Past that, new requests are turned away until one finishes. It fired 12,000 times in a month.", "figure": {"type": "sequence", "caption_note": "20 is the post's example limit; the exchange itself is made up.", "actors": [{"id": "client", "label": "User"}, {"id": "lim", "label": "In-progress limit"}, {"id": "ep", "label": "Costly endpoint"}], "messages": [{"from": "lim", "to": "lim", "label": "this user has 20 requests running", "kind": "note"}, {"from": "client", "to": "lim", "label": "request 21 (a retry)", "kind": "call"}, {"from": "lim", "to": "client", "label": "rejected: 20 already running", "kind": "return"}, {"from": "ep", "to": "lim", "label": "one request finishes", "kind": "return"}, {"from": "client", "to": "lim", "label": "request", "kind": "call"}, {"from": "lim", "to": "ep", "label": "let it through (20 running)", "kind": "call"}], "source": {"section": "Concurrent requests limiter", "evidence": "You can only have 20 API requests in progress at the same time"}, "illustrative": true}, "metrics": [{"label": "Requests limited in one month", "value": "12,000", "source": {"section": "Concurrent requests limiter", "evidence": "triggered much less often (12,000 requests this month)"}}], "source": {"section": "Concurrent requests limiter", "evidence": "These retries add more demand to the already overloaded resource"}}, {"id": "fleet-usage", "kind": "mechanism", "link": "but", "takeaway": "Per-user limits don't protect the service as a whole, so part of the fleet is kept for critical requests.", "explain": "The third limiter is a load shedder: it watches the fleet (all of Stripe's API servers), not one user. Requests are critical, like creating a charge, or non-critical, like listing charges. A Redis cluster counts how many of each kind are running. With 20% reserved, non-critical requests beyond their 80% share get a 503.", "figure": {"type": "layout", "total": 100, "caption_note": "The post's example: non-critical capped at 80%, 20% kept for critical.", "fields": [{"label": "Non-critical cap", "size": 80, "unit": "%", "description": "Listing charges and other non-critical calls may use up to 80%. Past that they are rejected with a 503."}, {"label": "Reserved", "size": 20, "unit": "%", "description": "Always kept free for critical calls such as creating charges."}], "source": {"section": "Fleet usage load shedder", "evidence": "If our reservation number is 20%"}}, "source": {"section": "Fleet usage load shedder", "evidence": "We always reserve a fraction of our infrastructure for critical requests."}}, {"id": "worker-utilization", "kind": "mechanism", "link": "but", "takeaway": "When workers back up in an incident, the last limiter sheds traffic tier by tier, test mode first.", "explain": "Traffic falls into four tiers: critical methods, POSTs, GETs and test-mode requests. As workers fill up, the shedder drops the least important tier, test mode, and moves up only if it must. It sheds and restores slowly so it doesn't flap on and off, yet it can shed a lot within a few minutes. It rejected only 100 requests that month.", "figure": {"type": "states", "states": [{"id": "all", "label": "All traffic served"}, {"id": "test", "label": "Test mode shed", "note": "Test-mode traffic is the first to go."}, {"id": "gets", "label": "GETs shed too"}, {"id": "posts", "label": "POSTs shed too", "note": "Critical methods are the last tier and still served."}], "transitions": [{"from": "all", "to": "test", "label": "workers back up", "source": {"section": "Worker utilization load shedder", "evidence": "starting with test mode traffic"}}, {"from": "test", "to": "gets", "label": "still backed up", "confidence": "inferred", "source": {"section": "Worker utilization load shedder", "evidence": "We divide our traffic into 4 categories"}}, {"from": "gets", "to": "posts", "label": "still backed up", "confidence": "inferred", "source": {"section": "Worker utilization load shedder", "evidence": "We divide our traffic into 4 categories"}}, {"from": "test", "to": "all", "label": "good again: slowly bring back", "source": {"section": "Worker utilization load shedder", "evidence": "We can start to slowly bring traffic back."}}], "source": {"section": "Worker utilization load shedder", "evidence": "We divide our traffic into 4 categories"}}, "metrics": [{"label": "Requests rejected in one month", "value": "100", "source": {"section": "Worker utilization load shedder", "evidence": "Only 100 requests were rejected this month"}}], "source": {"section": "Worker utilization load shedder", "evidence": "shed a substantial amount of traffic within a few minutes"}}, {"id": "compare", "kind": "result", "link": "so", "takeaway": "Per-user limits fire often, shedders rarely: millions of rejections a month at the first, 100 at the last.", "explain": "The two per-user limiters catch everyday misuse, often scripts that got out of hand. The two shedders rarely act, but they keep critical work going during incidents. Stripe's advice: start with the request rate limiter, and add the others as you need them.", "figure": {"type": "table", "columns": ["Limiter", "Watches", "Stops", "Fired in a month"], "rows": [{"cells": ["Request rate", "Requests per second, per user", "One user going too fast", "Millions of requests"], "source": {"section": "Request rate limiter", "evidence": "It has rejected millions of requests this month alone"}}, {"cells": ["Concurrent requests", "Requests running, per user", "Retries piling onto costly endpoints", "12,000 requests"], "source": {"section": "Concurrent requests limiter", "evidence": "triggered much less often (12,000 requests this month)"}}, {"cells": ["Fleet usage", "Fleet share by request type", "Non-critical work crowding out critical", "A very small fraction"], "source": {"section": "Fleet usage load shedder", "evidence": "We triggered this load shedder for a very small fraction of requests this month."}}, {"cells": ["Worker utilization", "How busy the workers are", "Overload during an incident", "100 requests"], "source": {"section": "Worker utilization load shedder", "evidence": "Only 100 requests were rejected this month"}}]}, "source": {"section": "Conclusion", "evidence": "Start by building a Request Rate Limiter."}}, {"id": "rollout", "kind": "change", "link": "so", "takeaway": "Each limiter runs in the dark before it blocks anyone, and lets requests through if it breaks.", "explain": "A new limiter first runs dark: it only records what it would have blocked, so thresholds can be tuned without hurting users. Then it enforces. If the limiter or Redis errors, it fails open and the request goes through. A feature flag can switch off a limiter that misfires, and the error a user gets should say clearly what to do.", "figure": {"type": "states", "states": [{"id": "dark", "label": "Dark launch", "note": "Logs what it would block; blocks nothing."}, {"id": "enforce", "label": "Enforcing"}, {"id": "off", "label": "Switched off", "note": "A feature flag turns off a limiter that misfires."}, {"id": "open", "label": "Fail open", "note": "On a code or Redis error, the request goes through."}], "transitions": [{"from": "dark", "to": "enforce", "label": "thresholds tuned", "confidence": "inferred", "source": {"section": "Building rate limiters in practice", "evidence": "Dark launch each rate limiter to watch the traffic they would block"}}, {"from": "enforce", "to": "open", "label": "error", "source": {"section": "Building rate limiters in practice", "evidence": "so that any coding or operational errors would fail open"}}, {"from": "open", "to": "enforce", "label": "error fixed", "confidence": "inferred", "source": {"section": "Building rate limiters in practice", "evidence": "so that any coding or operational errors would fail open"}}, {"from": "enforce", "to": "off", "label": "flag off", "source": {"section": "Building rate limiters in practice", "evidence": "Having feature flags in place can really help"}}]}, "source": {"section": "Building rate limiters in practice", "evidence": "Dark launch each rate limiter to watch the traffic they would block"}}], "takeaways": ["Pick a limiter by the capacity it protects: one user's pace, one user's running work, the fleet's share, or the workers.", "Pair per-user limits with service-wide shedders; neither covers every way a service gets overloaded.", "Shed and restore load slowly so the protection doesn't start flapping on its own.", "Fail open, keep a kill switch, and dark-launch each limiter to see what it would block before it blocks it."], "unknowns": ["The post gives example settings (20 requests, 20% reserved), not Stripe's production thresholds.", "How Stripe decides which API methods count as critical.", "Which error code the other three limiters return: the post names 503 only for the fleet usage shedder."]};
 
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
-const LIGHT_KINDS = new Set(["mechanism", "result"]);   // dark pills take white text
+const LIGHT_KINDS = new Set(["problem", "result"]);   // dark pills take white text
 const LINK_WORD = { so: "So…", but: "But…" };
 const FRAME_MS = 900;
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NARROW = window.matchMedia("(max-width: 900px)");
 // accent cast for renderers; the second value flips text to white
-const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
+const ACCENTS = [["#b3c8f8", 0], ["#e5e5e5", 0], ["#2563eb", 1], ["#525252", 1], ["#eaf3ff", 0], ["#171717", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

@@ -9,23 +9,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   /* Lab-notebook tokens: white page, neutral greys, one blue action, a pixel face for headlines,
-     raised buttons, accent hues that carry meaning. --canvas is the light fill inside figures. */
+     raised buttons, few colours and each one meaning something. --canvas is the light fill inside figures. */
   :root {
     --blue: #2563eb; --blue-dark: #1d4ed8; --canvas: #f5f5f5; --white: #ffffff; --ink: #171717;
     --ink-95: rgba(23,23,23,.95); --ink-60: rgba(23,23,23,.62); --ink-40: rgba(23,23,23,.4); --ink-20: rgba(23,23,23,.2);
-    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #c7d6fa;
-    --marigold: #ffb110; --coral: #f64932; --saffron: #e89d01; --mocha: #b18164;
-    --signal-blue: #097fe8; --sky-wash: #62aef0; --midnight: #02093a;
+    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #b3c8f8;
+    /* gofunc's palette and nothing else: white, a neutral grey scale, one blue, its pale tint (#eaf3ff / #bed5f7)
+       and the lavender highlight. Problems are near-black, results blue; tests/test_render.py enforces the list */
+    --problem: #171717; --note: #e5e5e5;
     --line: #e5e5e5; --line-strong: #d4d4d4;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --pixel: "Geist Pixel", ui-monospace, SFMono-Regular, Menlo, monospace;
     --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --ease: 200ms ease;
     /* step kinds: the colour of each step tells you where it sits in the story */
-    --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
+    --kind-context: #f3f3f3; --kind-problem: #171717; --kind-mechanism: #d4d4d4; --kind-change: #b3c8f8; --kind-result: #2563eb;
     /* component kinds (architecture figures) */
-    --k-client: #757575; --k-lb: #62aef0; --k-service: #097fe8; --k-worker: #ffb110;
-    --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
+    --k-client: #a3a3a3; --k-lb: #737373; --k-service: #2563eb; --k-worker: #525252;
+    --k-cache: #b3c8f8; --k-queue: #737373; --k-database: #171717; --k-storage: #525252; --k-external: #d4d4d4;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--white); color: var(--ink-95); font: 400 16px/1.5 var(--sans); font-feature-settings: "lnum"; -webkit-font-smoothing: antialiased; }
@@ -94,8 +95,8 @@
   .step:first-child { border-top: 0; padding-top: 8px; }
   .step:last-child { padding-bottom: 0; }
   .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 400 22px/1 var(--pixel); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; background: var(--signal-blue); }
-  .connector.but::before { background: var(--coral); }
+  .connector::before { content: ""; width: 24px; height: 3px; background: var(--blue); }
+  .connector.but::before { background: var(--problem); }
   .step-meta { display: flex; align-items: center; gap: 8px; font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); font-variant-numeric: tabular-nums; }
   .pill { display: inline-block; border-radius: 6px; padding: 4px 8px; font: 600 12px/16px var(--sans); letter-spacing: 0; color: var(--ink); background: var(--kc); }
   .pill.light { color: #fff; }
@@ -113,7 +114,7 @@
   .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px rgba(37,99,235,.05); }
   .fig { position: relative; padding: 16px; min-width: 0; }
   .fig > svg { display: block; width: 100%; height: auto; }
-  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: #f3f3f3; color: var(--ink); font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fafafa; min-height: 52px; }
   .fig-foot[hidden] { display: none; }
   .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
@@ -126,11 +127,11 @@
 
   /* ---- closing ---- */
   .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .takeaways { background: var(--sky-tint); border: 1px solid #cfe0fb; color: var(--ink); border-radius: 16px; padding: 32px; }
+  .takeaways { background: var(--sky-tint); border: 1px solid #bed5f7; color: var(--ink); border-radius: 16px; padding: 32px; }
   .takeaways h2, .unknowns h2 { font: 400 24px/1.25 var(--pixel); letter-spacing: -.01em; margin: 0 0 12px; }
   .takeaways ul, .unknowns ul { margin: 0; padding: 0; list-style: none; }
   .takeaways li, .unknowns li { position: relative; padding: 12px 0 12px 24px; }
-  .takeaways li { border-top: 1px solid #cfe0fb; color: var(--ink-95); }
+  .takeaways li { border-top: 1px solid #bed5f7; color: var(--ink-95); }
   .takeaways li::before, .unknowns li::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; background: var(--blue); }
   .unknowns { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
   .unknowns h2 { color: var(--ink); }
@@ -175,13 +176,13 @@
 const POST = /*__POST_JSON__*/null;
 
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
-const LIGHT_KINDS = new Set(["mechanism", "result"]);   // dark pills take white text
+const LIGHT_KINDS = new Set(["problem", "result"]);   // dark pills take white text
 const LINK_WORD = { so: "So…", but: "But…" };
 const FRAME_MS = 900;
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const NARROW = window.matchMedia("(max-width: 900px)");
 // accent cast for renderers; the second value flips text to white
-const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
+const ACCENTS = [["#b3c8f8", 0], ["#e5e5e5", 0], ["#2563eb", 1], ["#525252", 1], ["#eaf3ff", 0], ["#171717", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
