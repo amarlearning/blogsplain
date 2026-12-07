@@ -31,7 +31,6 @@
     --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     --ease: 200ms cubic-bezier(.22, 1, .36, 1);
-    --kind-context: #f3f3f3; --kind-problem: #171717; --kind-mechanism: #d4d4d4; --kind-change: #b3c8f8; --kind-result: #2563eb;
     --k-client: #a3a3a3; --k-lb: #737373; --k-service: #2563eb; --k-worker: #525252;
     --k-cache: #b3c8f8; --k-queue: #737373; --k-database: #171717; --k-storage: #525252; --k-external: #d4d4d4;
   }
@@ -78,25 +77,20 @@
   .url { flex: 1; max-width: 440px; margin: 0 auto; transform: translateX(-34px); text-align: center; font: 400 13px/28px var(--sans); color: var(--stone); background: rgba(0,0,0,.04); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; }
   .track { display: flex; gap: 4px; padding: 20px 40px 0; }
   .track button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; cursor: pointer; }
-  .track button span { display: block; height: 6px; border-radius: 3px; background: var(--kc); opacity: .28; transition: opacity var(--ease), transform var(--ease); }
-  .track button:hover span { opacity: .6; }
-  .track button[aria-current="step"] span { opacity: 1; transform: scaleY(1.34); }
+  .track button span { display: block; height: 4px; border-radius: 2px; background: var(--line); transition: background var(--ease); }
+  .track button:hover span { background: #a3a3a3; }
+  .track button.done span { background: var(--sky-tint); }
+  .track button[aria-current="step"] span { background: var(--blue); }
   .lesson-top { display: flex; align-items: center; gap: 8px; padding: 16px 32px 0 40px; }
-  .meta { display: flex; align-items: center; gap: 8px; margin-right: auto; font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); font-variant-numeric: tabular-nums; }
-  .pill { display: inline-block; border-radius: 6px; padding: 4px 8px; font: 600 12px/16px var(--sans); letter-spacing: 0; color: var(--ink); background: var(--kc); }
-  .pill.light { color: #fff; }
+  .meta { margin-right: auto; font: 500 13px/1.4 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
   .step-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid #c7c7c7; border-radius: 10px; background: #f3f3f3; color: #484848; box-shadow: var(--raised); cursor: pointer; transition: background var(--ease), transform 120ms ease; }
   .step-btn:hover { background: #ececec; }
   .step-btn:active { transform: translateY(1px); }
   .step-btn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; }
   .step-btn svg { width: 16px; height: 16px; }
   .lesson-body { padding: 4px 40px 40px; }
-  .connector { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; font: 400 20px/1.3 var(--pixel); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; background: var(--blue); }
-  .connector.but::before { background: var(--problem); }
-  .connector[hidden] { display: none; }
-  .lesson-body h2 { font: 600 clamp(22px, 2.4vw, 28px)/1.3 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; max-width: 30em; text-wrap: balance; }
-  .explain { margin: 0; font-size: 16px; line-height: 1.6; color: var(--graphite); max-width: 64ch; text-wrap: pretty; }
+  .lesson-body h2 { font: 600 clamp(22px, 2.4vw, 28px)/1.3 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 20px 0 12px; max-width: 30em; text-wrap: balance; }
+  .explain { margin: 0; font-size: 17px; line-height: 1.7; color: var(--graphite); max-width: 64ch; text-wrap: pretty; }
   .swap { transition: opacity 160ms ease, transform 160ms ease; }
   .swap.out { opacity: 0; transform: translateY(4px); }
 
@@ -210,13 +204,12 @@
     <div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">discord-trillions-of-messages.html</span></div>
     <div class="track" id="track" role="group" aria-label="Lesson steps"></div>
     <div class="lesson-top">
-      <div class="meta"><span id="step-n">Step 6 of 12</span><span class="pill" id="step-kind" style="--kc:var(--kind-change)">The change</span></div>
+      <p class="meta" id="step-n">Step 6 of 12 · The change</p>
       <button class="step-btn" type="button" id="prev" aria-label="Previous step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <button class="step-btn" type="button" id="next" aria-label="Next step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
     <div class="lesson-body">
       <div class="swap" id="swap">
-        <p class="connector" id="step-link">So…</p>
         <h2 id="step-title">Before replacing the database, Discord put a thin Rust layer between the API and Cassandra.</h2>
         <p class="explain" id="step-explain">These data services have roughly one endpoint per database query and no business logic. Requests are routed by channel ID with consistent hashing, a rule that always sends the same channel to the same data-service instance.</p>
       </div>
@@ -324,7 +317,6 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const ACCENTS = [["#b3c8f8", 0], ["#e5e5e5", 0], ["#2563eb", 1], ["#525252", 1], ["#eaf3ff", 0], ["#171717", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
-const LIGHT = new Set(["problem", "result"]);
 const FRAME_MS = 900;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc((s.url || post.post.url) + (s.anchor || ""))}" target="_blank" rel="noopener">${esc(s.section)}</a>, ${s.paraphrase ? `Paraphrase: ${esc(s.evidence)}` : `<q>${esc(s.evidence)}</q>`}</div>` : "";
@@ -355,26 +347,18 @@ const startLesson = (post) => {
   });
 
   const track = $("track");
-  track.innerHTML = steps.map((s, i) => `<button type="button" style="--kc:var(--kind-${esc(s.kind)})" aria-label="Step ${i + 1}: ${esc(s.takeaway)}"><span></span></button>`).join("");
+  track.innerHTML = steps.map((s, i) => `<button type="button" aria-label="Step ${i + 1}: ${esc(s.takeaway)}"><span></span></button>`).join("");
   track.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) show([...track.children].indexOf(b)); });
 
   const show = (i) => {
     at = Math.max(0, Math.min(steps.length - 1, i));
     const s = steps[at], fig = s.figure, swap = $("swap");
-    [...track.children].forEach((b, k) => (k === at ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+    [...track.children].forEach((b, k) => { b.classList.toggle("done", k < at); k === at ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"); });
     $("prev").disabled = at === 0;
     $("next").disabled = at === steps.length - 1;
     swap.classList.add("out");
     setTimeout(() => {
-      $("step-n").textContent = `Step ${at + 1} of ${steps.length}`;
-      const kind = $("step-kind");
-      kind.textContent = KIND_LABEL[s.kind] || s.kind;
-      kind.style.setProperty("--kc", `var(--kind-${s.kind})`);
-      kind.classList.toggle("light", LIGHT.has(s.kind));
-      const link = $("step-link");
-      link.hidden = !s.link;
-      link.className = `connector ${s.link || ""}`;
-      link.textContent = s.link === "but" ? "But…" : "So…";
+      $("step-n").textContent = `Step ${at + 1} of ${steps.length} · ${KIND_LABEL[s.kind] || s.kind}`;
       $("step-title").textContent = s.takeaway;
       $("step-explain").textContent = s.explain;
       $("step-src").innerHTML = srcHtml(s.source, post);
