@@ -4,12 +4,13 @@
 (() => {
   const S = '.fig[data-type="bars"]';
   const WIDE = { W: 800, labelW: 200 }, NARROW = { W: 440, labelW: 0 };
-  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 8, LFONT = 14, LCH = 8.4;
+  // VCH: width per value character at 13px; Inter semibold tabular digits run ~8.6px
+  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 9, LFONT = 14, LCH = 8.4;
   const MOVE = { duration: 500, easing: "ease-in-out" };
 
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
-  ${S} .bar.before, ${S} .swatch.before { fill: #b9b6b2; stroke: #b9b6b2; }
+  ${S} .bar.before, ${S} .swatch.before { fill: #a3a3a3; stroke: #a3a3a3; }
   ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
   ${S} .bar > rect { stroke: none; }
   ${S} .bar.range > rect { fill-opacity: .6; }

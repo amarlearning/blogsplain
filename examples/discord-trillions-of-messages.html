@@ -6,18 +6,20 @@
 <title>How Discord Stores Trillions of Messages — visual explainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;1,8..60,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-  /* Notion-style tokens: warm paper canvas, white hairline cards, one blue action, accent hues that carry meaning. */
+  /* Lab-notebook tokens: white page, neutral greys, one blue action, a pixel face for headlines,
+     raised buttons, accent hues that carry meaning. --canvas is the light fill inside figures. */
   :root {
-    --blue: #0075de; --blue-dark: #005bab; --canvas: #f6f5f4; --white: #ffffff; --ink: #000000;
-    --ink-95: rgba(0,0,0,.95); --ink-60: rgba(0,0,0,.6); --ink-40: rgba(0,0,0,.4); --ink-20: rgba(0,0,0,.2);
-    --graphite: #615d59; --stone: #757575; --sky-tint: #e6f3fe; --peach: #f6d5b8;
+    --blue: #2563eb; --blue-dark: #1d4ed8; --canvas: #f5f5f5; --white: #ffffff; --ink: #171717;
+    --ink-95: rgba(23,23,23,.95); --ink-60: rgba(23,23,23,.62); --ink-40: rgba(23,23,23,.4); --ink-20: rgba(23,23,23,.2);
+    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #c7d6fa;
     --marigold: #ffb110; --coral: #f64932; --saffron: #e89d01; --mocha: #b18164;
     --signal-blue: #097fe8; --sky-wash: #62aef0; --midnight: #02093a;
-    --line: rgba(0,0,0,.08); --line-strong: rgba(0,0,0,.14);
+    --line: #e5e5e5; --line-strong: #d4d4d4;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    --serif: "Source Serif 4", "Source Serif Pro", Georgia, serif;
+    --pixel: "Geist Pixel", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --ease: 200ms ease;
     /* step kinds: the colour of each step tells you where it sits in the story */
     --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
@@ -26,7 +28,7 @@
     --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--canvas); color: var(--ink-95); font: 400 16px/1.5 var(--sans); font-feature-settings: "lnum"; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; background: var(--white); color: var(--ink-95); font: 400 16px/1.5 var(--sans); font-feature-settings: "lnum"; -webkit-font-smoothing: antialiased; }
   a { color: var(--blue); text-decoration: none; }
   a:hover { text-decoration: underline; }
   :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
@@ -36,50 +38,49 @@
   .topbar { position: sticky; top: 0; z-index: 10; height: 56px; background: var(--white); border-bottom: 1px solid var(--line); }
   .topbar .page { height: 100%; display: flex; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 8px; font: 600 14px/1 var(--sans); color: var(--ink); }
-  .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 600 12px/1 var(--sans); }
+  .brand-mark { width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: #fff; display: grid; place-items: center; font: 400 14px/1 var(--pixel); }
   .brand span:last-child { font-weight: 400; color: var(--ink-60); }
-  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 8px; padding: 6px 16px; font: 500 15px/20px var(--sans); white-space: nowrap; cursor: pointer; transition: background var(--ease), color var(--ease); }
-  .btn:hover { text-decoration: none; }
-  .btn-primary { background: var(--blue); color: #fff; }
+    /* raised buttons: a soft bevel and a faint outer ring; they settle by 1px when pressed */
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #c7c7c7; border-radius: 12px; padding: 7px 16px; background: #f3f3f3; color: #484848; box-shadow: var(--raised); font: 500 14px/20px var(--sans); white-space: nowrap; cursor: pointer; transition: background var(--ease), transform var(--ease); }
+  .btn:hover { text-decoration: none; background: #ececec; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--blue); border-color: #1e51c1; color: #fff; }
   .btn-primary:hover { background: var(--blue-dark); }
-  .btn-text { background: transparent; color: var(--ink-95); }
-  .btn-text:hover { background: rgba(0,0,0,.05); }
-  .btn:disabled { opacity: .35; cursor: default; background: transparent; color: var(--ink-95); }
-  .btn-outline { margin-left: auto; border: 1px solid var(--ink-20); border-radius: 8px; padding: 6px 12px; color: var(--ink-95); font-size: 13px; line-height: 18px; background: transparent; }
-  .btn-outline:hover { background: var(--white); }
+  .btn:disabled { opacity: .4; cursor: default; box-shadow: none; transform: none; background: #f3f3f3; }
+  .btn-outline { margin-left: auto; padding: 5px 12px; font-size: 13px; line-height: 18px; }
 
   /* ---- hero: the question first ---- */
   .hero { padding-top: 72px; padding-bottom: 40px; max-width: 880px; }
-  .dateline { font-size: 13px; color: var(--stone); margin: 0 0 16px; }
-  .hero h1 { font: 600 clamp(36px, 5.2vw, 60px)/1.06 var(--sans); letter-spacing: -.034em; color: var(--ink); margin: 0 0 28px; text-wrap: balance; }
-  .hl { background: var(--peach); border-radius: 9999px; padding: 0 .28em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-  .question { font: 400 clamp(22px, 2.6vw, 28px)/1.4 var(--serif); color: var(--ink); margin: 0 0 16px; max-width: 30em; text-wrap: pretty; }
+  .dateline { font: 500 11px/1.4 var(--sans); letter-spacing: .07em; color: var(--stone); margin: 0 0 20px; }
+  .hero h1 { font: 400 clamp(34px, 5vw, 58px)/1.1 var(--pixel); letter-spacing: -.025em; color: var(--ink); margin: 0 0 28px; text-wrap: balance; }
+  .hl { background: var(--peach); padding: 0 .1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .question { font: 500 clamp(20px, 2.4vw, 26px)/1.4 var(--sans); letter-spacing: -.015em; color: var(--ink); margin: 0 0 16px; max-width: 30em; text-wrap: pretty; }
   .hook { font-size: 17px; line-height: 1.6; color: var(--graphite); margin: 0 0 28px; max-width: 38em; text-wrap: pretty; }
   .hero-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--stone); }
 
   /* ---- section heads ---- */
   .section { padding-top: 48px; padding-bottom: 48px; }
   .head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: end; margin-bottom: 24px; }
-  .head h2 { font: 600 clamp(26px, 3.2vw, 36px)/1.1 var(--sans); letter-spacing: -.03em; color: var(--ink); margin: 0; text-wrap: balance; }
-  .head p { font: 400 17px/1.6 var(--serif); color: var(--graphite); margin: 0; max-width: 36em; }
+  .head h2 { font: 400 clamp(26px, 3.2vw, 36px)/1.15 var(--pixel); letter-spacing: -.02em; color: var(--ink); margin: 0; text-wrap: balance; }
+  .head p { font: 400 16px/1.6 var(--sans); color: var(--graphite); margin: 0; max-width: 36em; }
   .src { font-size: 13px; line-height: 1.45; color: var(--stone); }
   .src a { color: var(--ink-60); font-weight: 500; text-decoration: underline; text-decoration-color: var(--ink-20); text-underline-offset: 2px; }
   .src a:hover { color: var(--blue); text-decoration-color: currentColor; }
-  .src q { font-family: var(--serif); font-size: 14px; color: var(--graphite); }
+  .src q { font-style: italic; color: var(--graphite); }
 
   /* ---- words you'll need ---- */
   .terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .term { display: flex; flex-direction: column; gap: 8px; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .term { display: flex; flex-direction: column; gap: 8px; background: var(--white); border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 0 0 4px rgba(23,23,23,.025); }
   .term h3 { font: 600 17px/1.3 var(--sans); color: var(--ink); margin: 0; }
   .term p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-95); }
-  .term .ex { font: 400 15px/1.5 var(--serif); color: var(--graphite); }
+  .term .ex { font: italic 400 15px/1.5 var(--sans); color: var(--graphite); }
   .term .src { margin-top: auto; padding-top: 8px; }
 
   /* ---- the lesson: rail + steps ---- */
   .lesson { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
   .rail { position: sticky; top: 88px; max-height: calc(100vh - 112px); overflow-y: auto; scrollbar-width: none; }
   .rail::-webkit-scrollbar { display: none; }
-  .rail p { font: 600 12px/1 var(--sans); color: var(--stone); margin: 0 0 12px; padding-left: 14px; }
+  .rail p { font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); margin: 0 0 12px; padding-left: 14px; }
   .rail ol { list-style: none; margin: 0; padding: 0; }
   .rail a { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; padding: 8px 8px 8px 12px; border-left: 2px solid var(--line); color: var(--ink-60); font-size: 13px; line-height: 1.4; transition: color var(--ease), border-color var(--ease); }
   .rail a:hover { color: var(--ink); text-decoration: none; border-left-color: var(--ink-20); }
@@ -92,46 +93,46 @@
   .step { padding: 48px 0 56px; border-top: 1px solid var(--line); scroll-margin-top: 72px; }
   .step:first-child { border-top: 0; padding-top: 8px; }
   .step:last-child { padding-bottom: 0; }
-  .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: italic 400 22px/1 var(--serif); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; border-radius: 9999px; background: var(--signal-blue); }
+  .connector { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font: 400 22px/1 var(--pixel); color: var(--ink); }
+  .connector::before { content: ""; width: 24px; height: 3px; background: var(--signal-blue); }
   .connector.but::before { background: var(--coral); }
-  .step-meta { display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--sans); color: var(--stone); font-variant-numeric: tabular-nums; }
-  .pill { display: inline-block; border-radius: 9999px; padding: 4px 8px; font: 600 12px/16px var(--sans); color: var(--ink); background: var(--kc); }
+  .step-meta { display: flex; align-items: center; gap: 8px; font: 500 11px/1 var(--sans); letter-spacing: .07em; color: var(--stone); font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; border-radius: 6px; padding: 4px 8px; font: 600 12px/16px var(--sans); letter-spacing: 0; color: var(--ink); background: var(--kc); }
   .pill.light { color: #fff; }
   .step h3 { font: 600 clamp(22px, 2.4vw, 28px)/1.25 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 16px 0 8px; text-wrap: balance; }
   .explain { margin: 0; font-size: 17px; line-height: 1.6; color: var(--graphite); max-width: 62ch; text-wrap: pretty; }
   .step .fig-card { margin-top: 24px; }
   .metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
-  .metric { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
-  .metric .v { font: 600 22px/1.15 var(--sans); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .metric { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .metric .v { font: 400 24px/1.15 var(--pixel); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
   .metric .prev { font-size: 13px; color: var(--stone); }
   .metric .l { font-size: 13px; line-height: 1.35; color: var(--ink-60); margin-top: 4px; }
   .step > .src { margin-top: 16px; }
 
   /* ---- figure card: the renderer owns .fig, the controller owns the foot ---- */
-  .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .fig-card { margin: 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px rgba(37,99,235,.05); }
   .fig { position: relative; padding: 16px; min-width: 0; }
   .fig > svg { display: block; width: 100%; height: auto; }
   .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fbfbfa; min-height: 48px; }
+  .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fafafa; min-height: 52px; }
   .fig-foot[hidden] { display: none; }
   .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
   .tag { display: inline-block; border-radius: 9999px; padding: 4px 8px; font: 500 12px/16px var(--sans); background: var(--sky-tint); color: var(--blue); }
-  .fig-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+  .fig-controls { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .fig-controls[hidden] { display: none; }
-  .fig-controls .btn { padding: 6px 12px; font-size: 13px; line-height: 20px; }
+  .fig-controls .btn { padding: 4px 12px; border-radius: 10px; font-size: 13px; line-height: 20px; }
   .fig-controls output { font-size: 13px; color: var(--stone); min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
   .scoreboard { max-width: 880px; }
 
   /* ---- closing ---- */
   .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
-  .takeaways { background: var(--midnight); color: #fff; border-radius: 12px; padding: 32px; }
-  .takeaways h2, .unknowns h2 { font: 600 24px/1.25 var(--sans); letter-spacing: -.02em; margin: 0 0 12px; }
+  .takeaways { background: var(--sky-tint); border: 1px solid #cfe0fb; color: var(--ink); border-radius: 16px; padding: 32px; }
+  .takeaways h2, .unknowns h2 { font: 400 24px/1.25 var(--pixel); letter-spacing: -.01em; margin: 0 0 12px; }
   .takeaways ul, .unknowns ul { margin: 0; padding: 0; list-style: none; }
   .takeaways li, .unknowns li { position: relative; padding: 12px 0 12px 24px; }
-  .takeaways li { border-top: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.9); }
-  .takeaways li::before, .unknowns li::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; border-radius: 2px; background: var(--marigold); }
-  .unknowns { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 32px; }
+  .takeaways li { border-top: 1px solid #cfe0fb; color: var(--ink-95); }
+  .takeaways li::before, .unknowns li::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; background: var(--blue); }
+  .unknowns { background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
   .unknowns h2 { color: var(--ink); }
   .unknowns p { margin: -4px 0 8px; font-size: 14px; color: var(--stone); }
   .unknowns li { border-top: 1px solid var(--line); color: var(--graphite); }
@@ -172,7 +173,7 @@
 <script>const FIGURES = {};
 
 // architecture: which parts exist and who calls whom. Ported from the v1 stage engine.
-// Positions come from all of post.system, once per page, so a box never moves between steps.
+// A box keeps its slot within its layer; only the layers a figure shows take space.
 (() => {
   const NODE_W = 176, NODE_H = 64;
   const H = { gapMain: 104, gapCross: 56, padX: 24, top: 104, padB: 28 };   // layers as columns (desktop)
@@ -186,7 +187,7 @@
 
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} .lane { fill: var(--canvas); }
-  ${S} .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); }
+  ${S} .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); paint-order: stroke; stroke-width: 6px; stroke-linejoin: round; }
   ${S} .node { transition: opacity var(--ease); cursor: pointer; }
   ${S} .node.dim { opacity: .5; }
   ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); stroke-width: 1; transition: fill var(--ease), stroke var(--ease); }
@@ -221,46 +222,71 @@
   const overlapArea = (r, s) => Math.max(0, Math.min(r.x + r.w, s.x + s.w) - Math.max(r.x, s.x)) * Math.max(0, Math.min(r.y + r.h, s.y + s.h) - Math.max(r.y, s.y));
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  // ---- layout: fixed position per component. "h": layers are columns; "v": layers are rows ----
-  const layout = (sys, dir) => {
+  // ---- layout. "h": layers are columns; "v": layers are rows. Only the layers a figure shows take a row
+  // (or column), in their order; a box keeps its slot within its layer, so it moves only when a layer
+  // before it is left out ----
+  const layout = (sys, dir, keep) => {
     const g = dir === "h" ? H : V;
     const groups = sys.layers.map((_, i) => sys.components.filter((c) => c.layer === i));
     const most = Math.max(1, ...groups.map((c) => c.length));
     const span = (n, size) => n * size + (n - 1) * g.gapCross;
     const crossSize = dir === "h" ? NODE_H : NODE_W, mainSize = dir === "h" ? NODE_W : NODE_H;
-    const mainTotal = sys.layers.length * mainSize + (sys.layers.length - 1) * g.gapMain;
+    const mainTotal = keep.length * mainSize + (keep.length - 1) * g.gapMain;
+    const slot = (li) => keep.indexOf(li);
     // phones: never narrower than the longest callout (32 chars), nodes centred
     const width = dir === "h" ? g.padX * 2 + mainTotal : Math.max(g.padX * 2 + span(most, NODE_W), CALLOUT_MAX_W + 8);
     const crossStart = dir === "h" ? g.top : (width - span(most, NODE_W)) / 2;
     const pos = Object.fromEntries(groups.flatMap((grp, li) => grp.map((c, ri) => {
-      const main = (dir === "h" ? g.padX : g.top) + li * (mainSize + g.gapMain);
+      const main = (dir === "h" ? g.padX : g.top) + slot(li) * (mainSize + g.gapMain);
       const cross = crossStart + (span(most, crossSize) - span(grp.length, crossSize)) / 2 + ri * (crossSize + g.gapCross);
       return [c.id, dir === "h" ? { x: main, y: cross } : { x: cross, y: main }];
     })));
     const height = dir === "h" ? g.top + span(most, NODE_H) + g.padB : g.top + mainTotal + g.padB;
-    const lanes = sys.layers.map((_, i) => dir === "h"
-      ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
-      : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" });
+    const lanes = sys.layers.map((_, li) => {
+      const i = slot(li);
+      return dir === "h"
+        ? { x: g.padX + i * (NODE_W + g.gapMain) - LANE_PAD, y: 12, w: NODE_W + LANE_PAD * 2, h: height - 24, tx: g.padX + i * (NODE_W + g.gapMain) + NODE_W / 2, ty: 36, anchor: "middle" }
+        : { x: 6, y: g.top + i * (NODE_H + g.gapMain) - LANE_PAD, w: width - 12, h: NODE_H + LANE_PAD * 2, tx: 14, ty: g.top + i * (NODE_H + g.gapMain) - LANE_PAD - 10, anchor: "start" };
+    });
     return { dir, width, height, pos, lanes };
   };
-  const cache = new WeakMap();   // post → { h, v }
-  const layoutFor = (post, dir) => {
-    const c = cache.get(post) || {};
-    if (!c[dir]) { c[dir] = layout(post.system, dir); cache.set(post, c); }
-    return c[dir];
+  const cache = new WeakMap();   // post → { "h:0,2": layout, ... }
+  const layoutFor = (post, dir, keep) => {
+    const c = cache.get(post) || {}, k = `${dir}:${keep}`;
+    if (!c[k]) { c[k] = layout(post.system, dir, keep); cache.set(post, c); }
+    return c[k];
   };
 
   // ---- edge geometry: smooth cubic between layers, side-curve within a layer ----
-  const edgePath = (a, b, dir) => {
-    const cx = (n) => n.x + NODE_W / 2, cy = (n) => n.y + NODE_H / 2;
-    const sameLayer = dir === "h" ? a.x === b.x : a.y === b.y;
-    const vertical = (dir === "h") === sameLayer; // curve runs top↔bottom
-    if (vertical) {
-      const down = b.y > a.y, x1 = cx(a), x2 = cx(b);
+  const vertical = (a, b, dir) => (dir === "h") === (dir === "h" ? a.x === b.x : a.y === b.y);   // curve runs top↔bottom
+  // the sides of the two boxes an edge leaves and enters
+  const sidesOf = (a, b, dir) => vertical(a, b, dir)
+    ? (b.y > a.y ? ["bottom", "top"] : ["top", "bottom"])
+    : (b.x > a.x ? ["right", "left"] : ["left", "right"]);
+  // arrows on one side of a box each get their own point, spread evenly (k / (n + 1) along the side) and
+  // ordered by where the other end sits, so they neither pile up nor cross at the box
+  const ports = (edges, L) => {
+    const at = new Map(), off = edges.map(() => []);
+    edges.forEach((e, i) => sidesOf(L.pos[e.from], L.pos[e.to], L.dir).forEach((side, end) => {
+      const key = `${end ? e.to : e.from}\n${side}`, other = L.pos[end ? e.from : e.to];
+      at.set(key, [...(at.get(key) || []), { i, end, side, other }]);
+    }));
+    at.forEach((list) => {
+      const along = list[0].side === "top" || list[0].side === "bottom", len = along ? NODE_W : NODE_H;
+      list.sort((p, q) => along ? p.other.x - q.other.x : p.other.y - q.other.y)
+        .forEach((p, k) => { off[p.i][p.end] = (len * (k + 1)) / (list.length + 1); });
+    });
+    return off;
+  };
+  const edgePath = (a, b, dir, [oa, ob] = []) => {
+    if (vertical(a, b, dir)) {
+      const sameLayer = a.x === b.x && dir === "h", down = b.y > a.y;
+      const x1 = a.x + (oa ?? NODE_W / 2), x2 = b.x + (ob ?? NODE_W / 2);
       const y1 = down ? a.y + NODE_H : a.y, y2 = down ? b.y : b.y + NODE_H, k = (y2 - y1) / 2, bow = sameLayer ? 34 : 0;
       return `M${x1},${y1} C${x1 + bow},${y1 + k} ${x2 + bow},${y2 - k} ${x2},${y2}`;
     }
-    const right = b.x > a.x, y1 = cy(a), y2 = cy(b);
+    const sameLayer = a.y === b.y && dir === "v", right = b.x > a.x;
+    const y1 = a.y + (oa ?? NODE_H / 2), y2 = b.y + (ob ?? NODE_H / 2);
     const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W, k = (x2 - x1) / 2, bow = sameLayer ? 30 : 0;
     return `M${x1},${y1} C${x1 + k},${y1 - bow} ${x2 - k},${y2 - bow} ${x2},${y2}`;
   };
@@ -272,31 +298,60 @@
     return { x: a * x0 + b * x1 + c * x2 + e * x3, y: a * y0 + b * y1 + c * y2 + e * y3 };
   };
 
-  // first spot along the curve that hits nothing and stays inside the frame; otherwise the least-bad one
-  const placeLabel = (d, text, obstacles, L) => {
+  const samples = (d) => Array.from({ length: 25 }, (_, i) => bezierAt(d, i / 24));
+  // a label sits beside its line with an 8px gap, never on it, so the line stays traceable: beside a vertical
+  // stretch, above or below a horizontal one. First spot that hits nothing (boxes, other labels, any line) and
+  // stays inside the frame; otherwise the least-bad one
+  const GAP = 8;
+  const placeLabel = (d, text, obstacles, lines, L) => {
     const w = text.length * CH_LABEL + 16, h = 22;
-    const spots = [0.5, 0.36, 0.64, 0.26, 0.74].flatMap((t) => [[0, 0], [0, -15], [0, 15], [-50, 0], [50, 0], [0, -44], [0, 44]].map(([dx, dy]) => {
-      const p = bezierAt(d, t);
-      return { x: clamp(p.x - w / 2 + dx, 2, L.width - w - 2), y: clamp(p.y - h / 2 + dy, 2, L.height - h - 2), w, h };
-    }));
-    const cost = (r) => obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0);
+    const spots = [0.5, 0.36, 0.64, 0.26, 0.74, 0.18, 0.82].flatMap((t) => {
+      const p = bezierAt(d, t), q = bezierAt(d, Math.min(1, t + 0.02)), steep = Math.abs(q.y - p.y) > Math.abs(q.x - p.x);
+      const side = [{ x: p.x + GAP, y: p.y - h / 2 }, { x: p.x - GAP - w, y: p.y - h / 2 }];
+      // above or below, nudged sideways or a row further out when a box is in the way
+      const over = [0, 1, 2].flatMap((k) => [0, -50, 50].flatMap((dx) =>
+        [{ x: p.x - w / 2 + dx, y: p.y - GAP - h - 22 * k }, { x: p.x - w / 2 + dx, y: p.y + GAP + 22 * k }]));
+      return (steep ? [...side, ...over] : [...over, ...side])
+        .map((r) => ({ x: clamp(r.x, 2, L.width - w - 2), y: clamp(r.y, 2, L.height - h - 2), w, h }));
+    });
+    // last resort, where the gap between boxes is too small: on the line, its pill masking the stroke
+    const on = [0.5, 0.36, 0.64].map((t) => { const p = bezierAt(d, t); return { x: clamp(p.x - w / 2, 2, L.width - w - 2), y: clamp(p.y - h / 2, 2, L.height - h - 2), w, h }; });
+    const near = (r, pts) => pts.filter((p) => p.x > r.x - 5 && p.x < r.x + r.w + 5 && p.y > r.y - 5 && p.y < r.y + r.h + 5).length;
+    const own = samples(d);
+    // covering a box, title or label is worst, then touching its own line, then crossing another
+    const cost = (r) => 100 * obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0) + 1000 * near(r, own) + 300 * near(r, lines);
+    spots.push(...on);
     return spots.find((r) => cost(r) === 0) || spots.reduce((best, r) => (cost(r) < cost(best) ? r : best));
   };
 
-  // callouts stack upward above their component, kept inside the frame. On phones edges meet a box at its
-  // top and bottom centre, so a callout drops below the box when only the top is taken.
-  const calloutBoxes = (callouts, L, edges) => callouts.reduce((acc, c) => {
-    const k = acc.count[c.on] || 0, p = L.pos[c.on], w = calloutW(c.text);
+  // callouts sit next to their component, on the cheapest spot: covering a lane title, box, edge label or
+  // other callout costs most, drifting a row away from the box next, then covering an edge's end (phones:
+  // edges meet a box at its top and bottom centre), then sliding sideways. A callout right above or below another
+  // box reads as that box's, so that space costs like an obstacle. The frame grows to fit, so only the sides are clamped.
+  const calloutBoxes = (callouts, L, edges, ds, obstacles, shown) => callouts.reduce((placed, c) => {
+    const p = L.pos[c.on], w = calloutW(c.text), h = 22;
     const linked = (up) => edges.some((e) => {
       const o = e.from === c.on ? e.to : e.to === c.on ? e.from : null;
       return o && (up ? L.pos[o].y < p.y : L.pos[o].y > p.y);
     });
-    const below = L.dir === "v" && linked(true) && !linked(false);
-    return {
-      count: { ...acc.count, [c.on]: k + 1 },
-      boxes: [...acc.boxes, { c, x: clamp(p.x + NODE_W / 2 - w / 2, 2, L.width - w - 2), y: below ? p.y + NODE_H + 6 + k * 26 : p.y - 28 - k * 26, w, h: 22 }],
-    };
-  }, { count: {}, boxes: [] }).boxes;
+    // every edge between rows leaves the bottom of the upper box and enters the top of the lower one
+    const ends = L.dir !== "v" ? [] : edges.flatMap((e, i) => {
+      if (L.pos[e.from].y === L.pos[e.to].y) return [];
+      const [x0, y0, , , , , x3, y3] = ds[i].match(/-?[\d.]+/g).map(Number), down = y3 > y0;
+      return [{ x: x0 - 3, y: down ? y0 : y0 - 40, w: 6, h: 40 }, { x: x3 - 3, y: down ? y3 - 40 : y3, w: 6, h: 40 }];
+    });
+    const theirs = shown.filter((id) => id !== c.on).map((id) => ({ x: L.pos[id].x, y: L.pos[id].y - 34, w: NODE_W, h: NODE_H + 68 }));
+    const belowFirst = L.dir === "v" && linked(true) && !linked(false);
+    const hard = [...obstacles, ...placed];
+    // centred, flush with either side of the box, or just clear of something in the way (a lane title, say)
+    const xs = [p.x + NODE_W / 2 - w / 2, p.x, p.x + NODE_W - w, p.x - w / 2, p.x + NODE_W - w / 2,
+      ...hard.flatMap((o) => [o.x + o.w + 6, o.x - w - 6])].map((x) => clamp(x, 2, L.width - w - 2));
+    const ys = [0, 1, 2, 3].flatMap((j) => (belowFirst ? [1, 0] : [0, 1]).map((below) => ({ j, y: below ? p.y + NODE_H + 6 + j * 26 : p.y - 28 - j * 26 })));
+    const spots = ys.flatMap(({ j, y }) => xs.map((x) => ({ c, x, y, w, h, j })));
+    const cost = (r) => 10 * hard.reduce((s, o) => s + overlapArea(r, o), 0) + 200 * r.j
+      + [...ends, ...theirs].reduce((s, o) => s + overlapArea(r, o), 0) + Math.abs(r.x + w / 2 - p.x - NODE_W / 2) / 2;
+    return [...placed, spots.reduce((best, r) => (cost(r) < cost(best) ? r : best))];
+  }, []);
 
   // ---- svg fragments; ids carry the step index so figures on one page never collide ----
   const nodeSvg = (c, p, cls) => `
@@ -319,18 +374,18 @@
       </g>`;
   };
 
-  const edgesSvg = (edges, L, obstacles, pre) => edges.reduce((acc, e, i) => {
-    const d = edgePath(L.pos[e.from], L.pos[e.to], L.dir);
-    const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], L) : null;
+  const edgesSvg = (edges, ds, L, obstacles, pre) => edges.reduce((acc, e, i) => {
+    const d = ds[i], lines = ds.filter((_, j) => j !== i).flatMap(samples);
+    const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], lines, L) : null;
     return { svg: acc.svg + edgeSvg(e, i, d, lbl, pre), placed: lbl ? [...acc.placed, lbl] : acc.placed };
-  }, { svg: "", placed: [] }).svg;
+  }, { svg: "", placed: [] });
 
   const calloutSvg = ({ c, x, y, w, h }) => `<g class="callout ${esc(c.kind)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}"/>
     <text x="${x + w / 2}" y="${y + 15}" text-anchor="middle">${esc(c.text)}</text></g>`;
 
   const defsSvg = (pre) => {
     const marker = (id, color) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
-    return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}</defs>`;
+    return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#2563eb")}</defs>`;
   };
 
   // long labels: shrink the font in one step so the text fits inside the box. Text width scales with font size, so
@@ -344,24 +399,34 @@
 
   FIGURES.architecture = (fig, ctx) => {
     const sys = ctx.post.system;
-    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h");
     const pre = `s${ctx.index}-`;
     const show = new Set(fig.show), focus = new Set(fig.focus || []);
     const comps = sys.components.filter((c) => show.has(c.id));
     const shownLayers = new Set(comps.map((c) => c.layer));
+    const keep = sys.layers.map((_, i) => i).filter((i) => shownLayers.has(i));
+    let L = layoutFor(ctx.post, matchMedia("(max-width: 900px)").matches ? "v" : "h", keep);
     const edges = fig.edges || [];
     const cls = (c) => [focus.has(c.id) && "focus", focus.size && !focus.has(c.id) && "dim", c.confidence === "inferred" && "inferred"].filter(Boolean).join(" ");
 
     const build = () => {
-      const callouts = calloutBoxes(fig.callouts || [], L, edges);
       const nodeBoxes = comps.map((c) => ({ ...L.pos[c.id], w: NODE_W, h: NODE_H }));
-      // grow the frame to fit stacked callouts; node positions stay as laid out for the page
+      const titleBoxes = L.lanes.map((l, i) => {
+        const w = sys.layers[i].length * CH_CALLOUT + 8;   // + slack: the estimate runs short on wide glyphs
+        return { x: l.anchor === "middle" ? l.tx - w / 2 : l.tx, y: l.ty - 13, w, h: 17 };
+      }).filter((_, i) => shownLayers.has(i));
+      const off = ports(edges, L), ds = edges.map((x, i) => edgePath(L.pos[x.from], L.pos[x.to], L.dir, off[i]));
+      // edge labels first: they must sit by their curve, while a callout has spots all round its box
+      const e = edgesSvg(edges, ds, L, [...nodeBoxes, ...titleBoxes], pre);
+      const callouts = calloutBoxes(fig.callouts || [], L, edges, ds, [...nodeBoxes, ...titleBoxes, ...e.placed], comps.map((c) => c.id));
+      // grow the frame to fit stacked callouts
       const top = Math.min(0, ...callouts.map((b) => b.y - 4)), bottom = Math.max(L.height, ...callouts.map((b) => b.y + b.h + 4));
       return `<svg viewBox="0 ${top} ${L.width} ${bottom - top}" style="max-width:${L.width}px" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
         + defsSvg(pre)
-        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
-          <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
-        + `<g class="edges">${edgesSvg(edges, L, [...nodeBoxes, ...callouts], pre)}</g>`
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>`).join("")
+        + `<g class="edges">${e.svg}</g>`
+        // titles after the edges, with a halo in the colour behind them, so a line passing through never crosses the words
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}"
+          style="stroke:var(--${L.dir === "v" ? "white" : "canvas"})">${esc(sys.layers[i])}</text>`).join("")
         + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
         + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
         + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;
@@ -375,7 +440,7 @@
       // columns that would shrink labels below MIN_LABEL_PX give way to the rows layout
       const w = svg.getBoundingClientRect().width;
       if (L.dir === "h" && w > 0 && w * LABEL_PX < L.width * MIN_LABEL_PX) {
-        L = layoutFor(ctx.post, "v");
+        L = layoutFor(ctx.post, "v", keep);
         root.innerHTML = build();
         svg = root.querySelector("svg");
       }
@@ -420,12 +485,13 @@
 (() => {
   const S = '.fig[data-type="bars"]';
   const WIDE = { W: 800, labelW: 200 }, NARROW = { W: 440, labelW: 0 };
-  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 8, LFONT = 14, LCH = 8.4;
+  // VCH: width per value character at 13px; Inter semibold tabular digits run ~8.6px
+  const BAR = 18, GAP = 6, ROW_GAP = 22, LINE = 18, HEAD = 34, VFONT = 13, VCH = 9, LFONT = 14, LCH = 8.4;
   const MOVE = { duration: 500, easing: "ease-in-out" };
 
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
-  ${S} .bar.before, ${S} .swatch.before { fill: #b9b6b2; stroke: #b9b6b2; }
+  ${S} .bar.before, ${S} .swatch.before { fill: #a3a3a3; stroke: #a3a3a3; }
   ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
   ${S} .bar > rect { stroke: none; }
   ${S} .bar.range > rect { fill-opacity: .6; }
@@ -1241,7 +1307,7 @@
   ${S} .tbl-row > * { padding: 14px 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--graphite); overflow-wrap: anywhere; }
   ${S} .tbl-row > * + * { border-left: 1px solid var(--line); }
   ${S} .tbl-row > :first-child { font-weight: 600; color: var(--ink); }
-  ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fbfbfa; }
+  ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fafafa; }
   ${S} .tbl-head > :first-child { font-weight: 500; color: var(--stone); }
   ${S} .ref { font: 500 11px/1 var(--sans); margin-left: 2px; }
   ${S} .ref a { color: var(--ink-60); text-decoration: none; }

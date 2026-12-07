@@ -8,7 +8,7 @@
   ${S} .tbl-row > * { padding: 14px 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--graphite); overflow-wrap: anywhere; }
   ${S} .tbl-row > * + * { border-left: 1px solid var(--line); }
   ${S} .tbl-row > :first-child { font-weight: 600; color: var(--ink); }
-  ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fbfbfa; }
+  ${S} .tbl-head > * { border-top: 0; padding-top: 8px; padding-bottom: 8px; font: 500 13px/1.4 var(--sans); color: var(--stone); background: #fafafa; }
   ${S} .tbl-head > :first-child { font-weight: 500; color: var(--stone); }
   ${S} .ref { font: 500 11px/1 var(--sans); margin-left: 2px; }
   ${S} .ref a { color: var(--ink-60); text-decoration: none; }
