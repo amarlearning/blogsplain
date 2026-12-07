@@ -122,8 +122,16 @@
   .unknowns p { margin: -4px 0 8px; font-size: 14px; color: var(--stone); }
   .unknowns li { border-top: 1px solid var(--line); color: var(--graphite); }
   .unknowns li::before { background: transparent; border: 1.5px solid var(--ink-40); border-radius: 50%; }
-  footer { padding-top: 40px; padding-bottom: 72px; font-size: 13px; color: var(--stone); }
-  footer p { max-width: 640px; margin: 0; }
+  /* ---- footer: where the lesson came from, and how to read its figures ---- */
+  footer { padding-top: 32px; padding-bottom: 96px; }
+  .ftr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 56px; padding-top: 40px; border-top: 1px solid var(--line); }
+  .ftr-label { margin: 0 0 12px; font: 500 13px/1.4 var(--sans); color: var(--stone); }
+  .ftr-title { display: block; font: 600 18px/1.4 var(--sans); letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+  .ftr-meta { margin: 6px 0 20px; font-size: 14px; line-height: 1.5; color: var(--stone); }
+  .ftr-key { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; }
+  .ftr-key li { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 16px; font-size: 14px; line-height: 1.5; color: var(--graphite); }
+  .ftr-key .tag, .ftr-key svg { justify-self: start; }
+  .ftr-key b { font-weight: 500; color: var(--ink); }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
@@ -139,6 +147,7 @@
     .explain { font-size: 17px; }
     .fig { padding: 8px; }
     .takeaways, .unknowns { padding: 24px; }
+    .ftr { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   }
 </style>
 </head>
@@ -1456,7 +1465,21 @@ const closingHtml = (p) => !(p.takeaways || []).length && !(p.unknowns || []).le
   ${(p.unknowns || []).length ? `<div class="unknowns"><h2>Open questions</h2><p>Things a careful reader would ask that the post doesn't answer.</p><ul>${p.unknowns.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""}
 </div></section>`;
 
-const footerHtml = (p) => `<p>A visual lesson built from <a href="${esc(p.post.url)}" target="_blank" rel="noopener">${esc(p.post.title)}</a>, made by a reader rather than by ${esc(p.post.company)}. Dotted, lighter parts of a figure are inferred; figures tagged as illustrations show the idea, not measurements. The original has the full story.</p>`;
+const footerHtml = (p) => `<div class="ftr">
+  <div>
+    <p class="ftr-label">Based on</p>
+    <a class="ftr-title" href="${esc(p.post.url)}" target="_blank" rel="noopener">${esc(p.post.title)}</a>
+    <p class="ftr-meta">A lesson made by a reader, not by ${esc(p.post.company)}. The original has the full story.</p>
+    <a class="btn" href="${esc(p.post.url)}" target="_blank" rel="noopener">Read the original post</a>
+  </div>
+  <div>
+    <p class="ftr-label">Reading the figures</p>
+    <ul class="ftr-key">
+      <li><svg width="64" height="28" viewBox="0 0 64 28" aria-hidden="true"><rect x="1" y="1" width="62" height="26" rx="6" fill="none" stroke="rgba(23,23,23,.4)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/></svg><span><b>Inferred.</b> The post implies it but doesn't say it.</span></li>
+      <li><span class="tag">Illustration</span><span><b>Illustrative.</b> Shows the idea, not real measurements.</span></li>
+    </ul>
+  </div>
+</div>`;
 
 // ---- figure controller ----
 // Plays frames 0→last once when ≥ 50% visible, then holds. Loops run only while on screen.
