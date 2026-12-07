@@ -12,12 +12,12 @@
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
   ${S} .edge { fill: none; stroke: var(--ink-20); stroke-width: 1.6; }
-  ${S} .edge.hot { stroke: var(--coral); stroke-width: 2.2; }
+  ${S} .edge.hot { stroke: var(--blue); stroke-width: 2.2; }
   ${S} .edge.idle { stroke: var(--line-strong); }
   ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); }
   ${S} .node.via rect.box { fill: var(--canvas); }
   ${S} .node text { font-weight: 500; fill: var(--ink); }
-  ${S} .node rect.box.hot { fill: var(--coral); stroke: var(--coral); }
+  ${S} .node rect.box.hot { fill: var(--blue); stroke: var(--blue); }
   ${S} .node.hot text { fill: #fff; font-weight: 600; }
   ${S} .node.idle { opacity: .55; }
   ${S} .lane { fill: var(--white); stroke: var(--line-strong); }
@@ -223,7 +223,7 @@
     const aria = `Illustration: ${names(fig.sources)} to ${fig.via ? `${fig.via.label} to ` : ""}${names(fig.targets)}; ${WORDS[fig.pattern](hotIdx >= 0 ? fig.targets[hotIdx].label : "")}.`;
 
     const html = `<svg viewBox="0 0 ${W} ${H}" style="max-width:${W}px" role="img" aria-label="${esc(aria)}">`
-      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#f64932", 5)}</defs>`
+      + `<defs>${marker("arrow", "rgba(0,0,0,.3)", 7)}${marker("arrow-hot", "#2563eb", 5)}</defs>`
       + edges + viaSvg + srcs.map(nodeSvg).join("") + tgts.map(nodeSvg).join("")
       + plan.dots.map((p) => `<circle class="dot" r="${p.big ? 6 : 4}" cx="0" cy="0"/>`).join("")
       + `</svg>`;

@@ -33,14 +33,15 @@
   ${S} .edge .elabel-bg { fill: var(--white); stroke: var(--line-strong); }
   ${S} .dot { fill: var(--blue); }
   ${S} .callout text { font: 600 12px/1 var(--sans); fill: var(--ink); }
-  ${S} .callout.problem rect { fill: var(--coral); }
-  ${S} .callout.fix rect { fill: var(--sky-wash); }
-  ${S} .callout.note rect { fill: var(--marigold); }
-  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--midnight); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
+  ${S} .callout.problem rect { fill: var(--problem); }
+  ${S} .callout.problem text { fill: #fff; }
+  ${S} .callout.fix rect { fill: var(--peach); }
+  ${S} .callout.note rect { fill: var(--note); }
+  ${S} .detail { position: absolute; left: 16px; right: 16px; bottom: 16px; max-width: 520px; background: var(--ink); color: #fff; font-size: 14px; line-height: 1.5; padding: 16px 20px; border-radius: 12px; }
   ${S} .detail[hidden] { display: none; }
   ${S} .detail button { float: right; margin: -4px -8px 0 12px; border: 0; background: rgba(255,255,255,.12); color: #fff; border-radius: 4px; padding: 4px 8px; font: 500 12px/1 var(--sans); cursor: pointer; }
   ${S} .detail p { margin: 6px 0 0; color: rgba(255,255,255,.8); }
-  ${S} .detail em { color: var(--marigold); font-style: normal; }
+  ${S} .detail em { color: var(--peach); font-style: normal; }
   @media (prefers-reduced-motion: reduce) { ${S} .dot { display: none; } }
   </style>`);
 

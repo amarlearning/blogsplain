@@ -18,22 +18,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Inter:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
 <style>
   /* Same tokens as the lessons: white page, neutral greys, one blue, a pixel face for headlines, raised buttons,
-     accent hues that mean something. --canvas is the light fill inside figures. */
+     few colours and each one meaning something. --canvas is the light fill inside figures. */
   :root {
     --blue: #2563eb; --blue-dark: #1d4ed8; --canvas: #f5f5f5; --white: #ffffff; --ink: #171717;
     --ink-95: rgba(23,23,23,.95); --ink-60: rgba(23,23,23,.62); --ink-40: rgba(23,23,23,.4); --ink-20: rgba(23,23,23,.2);
-    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #c7d6fa;
-    --marigold: #ffb110; --coral: #f64932; --saffron: #e89d01; --mocha: #b18164;
-    --signal-blue: #097fe8; --sky-wash: #62aef0; --midnight: #02093a;
+    --graphite: #525252; --stone: #737373; --sky-tint: #eaf3ff; --peach: #b3c8f8;
+    /* gofunc's palette and nothing else: white, a neutral grey scale, one blue, its pale tint and the lavender highlight */
+    --problem: #171717; --note: #e5e5e5;
     --line: #e5e5e5; --line-strong: #d4d4d4;
     --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --pixel: "Geist Pixel", ui-monospace, SFMono-Regular, Menlo, monospace;
     --raised: inset 0 2px 1px rgba(255,255,255,.25), inset 0 -3px 1px rgba(0,0,0,.09), 0 0 0 4px rgba(23,23,23,.03), 0 2px 3px rgba(23,33,58,.12), 0 5px 10px rgba(23,33,58,.07);
     --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     --ease: 200ms cubic-bezier(.22, 1, .36, 1);
-    --kind-context: #62aef0; --kind-problem: #f64932; --kind-mechanism: #02093a; --kind-change: #ffb110; --kind-result: #097fe8;
-    --k-client: #757575; --k-lb: #62aef0; --k-service: #097fe8; --k-worker: #ffb110;
-    --k-cache: #b18164; --k-queue: #e89d01; --k-database: #02093a; --k-storage: #b18164; --k-external: #615d59;
+    --kind-context: #f3f3f3; --kind-problem: #171717; --kind-mechanism: #d4d4d4; --kind-change: #b3c8f8; --kind-result: #2563eb;
+    --k-client: #a3a3a3; --k-lb: #737373; --k-service: #2563eb; --k-worker: #525252;
+    --k-cache: #b3c8f8; --k-queue: #737373; --k-database: #171717; --k-storage: #525252; --k-external: #d4d4d4;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -92,8 +92,8 @@
   .step-btn svg { width: 16px; height: 16px; }
   .lesson-body { padding: 4px 40px 40px; }
   .connector { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; font: 400 20px/1.3 var(--pixel); color: var(--ink); }
-  .connector::before { content: ""; width: 24px; height: 3px; background: var(--signal-blue); }
-  .connector.but::before { background: var(--coral); }
+  .connector::before { content: ""; width: 24px; height: 3px; background: var(--blue); }
+  .connector.but::before { background: var(--problem); }
   .connector[hidden] { display: none; }
   .lesson-body h2 { font: 600 clamp(22px, 2.4vw, 28px)/1.3 var(--sans); letter-spacing: -.02em; color: var(--ink); margin: 12px 0 8px; max-width: 30em; text-wrap: balance; }
   .explain { margin: 0; font-size: 16px; line-height: 1.6; color: var(--graphite); max-width: 64ch; text-wrap: pretty; }
@@ -103,7 +103,7 @@
   .fig-card { margin: 24px 0 0; background: var(--white); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px rgba(37,99,235,.05); }
   .fig { position: relative; padding: 16px; min-width: 0; min-height: 200px; }
   .fig > svg { display: block; width: 100%; height: auto; }
-  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: rgba(246,73,50,.08); color: #b3261e; font: 500 14px/1.4 var(--mono); }
+  .fig-error { margin: 0; padding: 12px 16px; border-radius: 8px; background: #f3f3f3; color: var(--ink); font: 500 14px/1.4 var(--mono); }
   .fig-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--line); background: #fafafa; min-height: 52px; }
   .fig-foot[hidden] { display: none; }
   .fig-note { flex: 1 1 200px; font-size: 13px; line-height: 1.45; color: var(--stone); }
@@ -321,10 +321,10 @@ tabs.forEach((t, i) => {
 
 // ---- the product shot: same figure renderers and controller rules as a lesson page ----
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ACCENTS = [["#ffb110", 0], ["#62aef0", 0], ["#f64932", 0], ["#02093a", 1], ["#b18164", 0], ["#097fe8", 1]];
+const ACCENTS = [["#b3c8f8", 0], ["#e5e5e5", 0], ["#2563eb", 1], ["#525252", 1], ["#eaf3ff", 0], ["#171717", 1]];
 const accent = (i) => ACCENTS[i % ACCENTS.length];
 const KIND_LABEL = { context: "Context", problem: "Problem", mechanism: "How it works", change: "The change", result: "Result" };
-const LIGHT = new Set(["mechanism", "result"]);
+const LIGHT = new Set(["problem", "result"]);
 const FRAME_MS = 900;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const srcHtml = (s, post) => s && s.section ? `<div class="src">Source: <a href="${esc((s.url || post.post.url) + (s.anchor || ""))}" target="_blank" rel="noopener">${esc(s.section)}</a>, ${s.paraphrase ? `Paraphrase: ${esc(s.evidence)}` : `<q>${esc(s.evidence)}</q>`}</div>` : "";
