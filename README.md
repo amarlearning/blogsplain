@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/amarlearning/blogsplain/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/amarlearning/blogsplain/test.yml?branch=main&style=flat-square&label=tests" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0075de?style=flat-square" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-0075de?style=flat-square" alt="PolyForm Noncommercial license"></a>
   <img src="https://img.shields.io/badge/agent-skill-ffb110?style=flat-square" alt="Agent skill">
   <img src="https://img.shields.io/badge/python-3.12%2B-62aef0?style=flat-square" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/dependencies-none-02093a?style=flat-square" alt="No dependencies">
@@ -170,4 +170,10 @@ faults. Compare against the old skill to catch regressions; keep some cases unse
 
 ## License
 
-[MIT](LICENSE)
+[PolyForm Noncommercial 1.0.0](LICENSE). Free for personal use, study, research and non-profit
+or educational organisations. Keep the `Required Notice:` line crediting the author with any copy
+or change you share.
+
+Commercial use needs permission: open an issue or get in touch through
+[amarpandey.me](https://amarpandey.me). Copies published before 8 December 2026 were released under
+MIT and stay under MIT.
