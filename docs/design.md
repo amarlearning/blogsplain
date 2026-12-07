@@ -20,8 +20,8 @@ Google tech writing, The Pudding).
   load over time, layout, before/after, options).
 - Motion only where the idea is change in time or space; reader controls the pace.
 - Everything drawn comes from validated JSON with a source, so diagrams can't drift from the post.
-- Keep the Notion visual system (paper canvas, white hairline cards, one blue action,
-  accent hues carrying meaning, Inter + Source Serif 4).
+- A lab-notebook visual system: white page, neutral greys, white hairline cards, raised buttons,
+  one blue action, accent hues carrying meaning; Geist Pixel for headlines, Inter for everything else.
 
 ## Non-goals
 
@@ -51,7 +51,7 @@ A gets a flagged escape hatch (`custom` figure) for the rare idea no type can sh
 
 ```
 Top bar: company · "visual explainer"                        [Original post]
-Hero:    dateline · title (highlight pill) · the question (serif) · [Read the original]
+Hero:    dateline · title (pixel face, highlighted word) · the question · [Read the original]
 Scoreboard (optional): before→after bars figure for the headline numbers
 Words you'll need: 2–6 term cards (term, plain meaning, tiny example)
 Lesson: 5–14 steps, stacked, page scrolls normally

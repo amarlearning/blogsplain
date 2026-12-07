@@ -176,7 +176,7 @@
 
   const defsSvg = (pre) => {
     const marker = (id, color) => `<marker id="${pre}${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:${color}"/></marker>`;
-    return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#0075de")}</defs>`;
+    return `<defs>${marker("arrow", "rgba(0,0,0,.3)")}${marker("arrow-hot", "#2563eb")}</defs>`;
   };
 
   // long labels: shrink the font in one step so the text fits inside the box. Text width scales with font size, so

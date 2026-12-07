@@ -10,7 +10,7 @@
 
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} svg { margin: 0 auto; }
-  ${S} .bar.before, ${S} .swatch.before { fill: #b9b6b2; stroke: #b9b6b2; }
+  ${S} .bar.before, ${S} .swatch.before { fill: #a3a3a3; stroke: #a3a3a3; }
   ${S} .bar.after, ${S} .swatch.after { fill: var(--signal-blue); stroke: var(--signal-blue); }
   ${S} .bar > rect { stroke: none; }
   ${S} .bar.range > rect { fill-opacity: .6; }
