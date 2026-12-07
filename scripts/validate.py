@@ -220,6 +220,9 @@ def check_architecture(where: str, fig: dict, post: dict) -> list[Issue]:
     callouts, bad_c = objs(where, "callout", fig.get("callouts", []))
     out: list[Issue] = list(chain(
         err(f"{where}: show must be a non-empty list") if not show else [],
+        # past this a figure needs a guide to read: split it into two steps
+        warn(f"{where}: shows {len(show)} components (limit 9): split it into two steps") if len(show) > 9 else [],
+        warn(f"{where}: has {len(fig.get('edges') or [])} edges (limit 12): split it into two steps") if len(fig.get("edges") or []) > 12 else [],
         *(err(f"'{i}' is not in system.components") for i in show if i not in known),
         *(err(f"{where}: focus '{i}' is not in show") for i in focus if i not in shown),
         bad_e, bad_c,

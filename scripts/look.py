@@ -5,7 +5,8 @@ Usage:
     python look.py post.json
 
 Reports, per width: a figure that failed to draw, a page that scrolls sideways, text that
-overlaps other text, text hidden under a box or label pill, and text cut off at a figure's edge.
+overlaps other text, text hidden under a box or label pill, text cut off at a figure's edge, and two
+arrows that meet a box at the same point.
 Figures are checked on the frame they settle on (reduced motion), not mid-animation.
 Exit code 0: no faults. 1: faults found. 2: no Chrome on this machine, so nothing was checked.
 """
@@ -65,6 +66,10 @@ OVERLAP = """<script>window.__probe = () => {
       texts.slice(a + 1).forEach(([u, c]) => hit(b, c) && out.push(`${step}: ${say(t)} overlaps ${say(u)}`));
       solids.forEach(([r, R]) => !r.parentNode.contains(t) && hit(b, R) && out.push(`${step}: ${say(t)} is hidden under ${r.closest("g").className.baseVal.trim() || "a box"} ${say(r.parentNode.querySelector("text") || r)}`));
     });
+    // two arrows meeting a box at one point read as one arrow
+    const ends = [...svg.querySelectorAll(".edge path")].flatMap((e) => [0, e.getTotalLength()].map((l) => e.getPointAtLength(l)));
+    ends.forEach((p, a) => ends.slice(a + 1).some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 2)
+      && out.push(`${step}: two arrows meet a box at the same point (${Math.round(p.x)}, ${Math.round(p.y)})`));
   });
   return out;
 };</script>"""

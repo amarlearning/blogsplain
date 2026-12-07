@@ -106,6 +106,14 @@ class ValidateTests(unittest.TestCase):
         p = self.with_fig({"type": "architecture", "show": ["api"]}, system=False)
         self.assertTrue(self.has(p, "architecture figures need post.system", "error"))
 
+    def test_busy_architecture_figure_warns(self):
+        ids = [f"c{i}" for i in range(10)]
+        system = {"layers": ["L"], "components": [{"id": i, "label": i, "layer": 0, "kind": "service"} for i in ids]}
+        p = self.with_fig({"type": "architecture", "show": ids, "edges": [{"from": "c0", "to": "c1"}] * 13})
+        p["system"] = system
+        self.assertTrue(self.has(p, "shows 10 components (limit 9)", "warn"))
+        self.assertTrue(self.has(p, "has 13 edges (limit 12)", "warn"))
+
     def test_architecture_edges_must_be_shown(self):
         p = self.with_fig({"type": "architecture", "show": ["api", "db"],
                            "edges": [{"from": "api", "to": "db", "source": SRC}]})

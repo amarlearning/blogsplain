@@ -1,5 +1,5 @@
 // architecture: which parts exist and who calls whom. Ported from the v1 stage engine.
-// Positions come from all of post.system, once per page, so a box never moves between steps.
+// A box keeps its slot within its layer; only the layers a figure shows take space.
 (() => {
   const NODE_W = 176, NODE_H = 64;
   const H = { gapMain: 104, gapCross: 56, padX: 24, top: 104, padB: 28 };   // layers as columns (desktop)
@@ -13,7 +13,7 @@
 
   document.head.insertAdjacentHTML("beforeend", `<style>
   ${S} .lane { fill: var(--canvas); }
-  ${S} .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); }
+  ${S} .layer-title { font: 600 12px/1 var(--sans); fill: var(--stone); paint-order: stroke; stroke-width: 6px; stroke-linejoin: round; }
   ${S} .node { transition: opacity var(--ease); cursor: pointer; }
   ${S} .node.dim { opacity: .5; }
   ${S} .node rect.box { fill: var(--white); stroke: var(--line-strong); stroke-width: 1; transition: fill var(--ease), stroke var(--ease); }
@@ -84,16 +84,35 @@
   };
 
   // ---- edge geometry: smooth cubic between layers, side-curve within a layer ----
-  const edgePath = (a, b, dir) => {
-    const cx = (n) => n.x + NODE_W / 2, cy = (n) => n.y + NODE_H / 2;
-    const sameLayer = dir === "h" ? a.x === b.x : a.y === b.y;
-    const vertical = (dir === "h") === sameLayer; // curve runs top↔bottom
-    if (vertical) {
-      const down = b.y > a.y, x1 = cx(a), x2 = cx(b);
+  const vertical = (a, b, dir) => (dir === "h") === (dir === "h" ? a.x === b.x : a.y === b.y);   // curve runs top↔bottom
+  // the sides of the two boxes an edge leaves and enters
+  const sidesOf = (a, b, dir) => vertical(a, b, dir)
+    ? (b.y > a.y ? ["bottom", "top"] : ["top", "bottom"])
+    : (b.x > a.x ? ["right", "left"] : ["left", "right"]);
+  // arrows on one side of a box each get their own point, spread evenly (k / (n + 1) along the side) and
+  // ordered by where the other end sits, so they neither pile up nor cross at the box
+  const ports = (edges, L) => {
+    const at = new Map(), off = edges.map(() => []);
+    edges.forEach((e, i) => sidesOf(L.pos[e.from], L.pos[e.to], L.dir).forEach((side, end) => {
+      const key = `${end ? e.to : e.from}\n${side}`, other = L.pos[end ? e.from : e.to];
+      at.set(key, [...(at.get(key) || []), { i, end, side, other }]);
+    }));
+    at.forEach((list) => {
+      const along = list[0].side === "top" || list[0].side === "bottom", len = along ? NODE_W : NODE_H;
+      list.sort((p, q) => along ? p.other.x - q.other.x : p.other.y - q.other.y)
+        .forEach((p, k) => { off[p.i][p.end] = (len * (k + 1)) / (list.length + 1); });
+    });
+    return off;
+  };
+  const edgePath = (a, b, dir, [oa, ob] = []) => {
+    if (vertical(a, b, dir)) {
+      const sameLayer = a.x === b.x && dir === "h", down = b.y > a.y;
+      const x1 = a.x + (oa ?? NODE_W / 2), x2 = b.x + (ob ?? NODE_W / 2);
       const y1 = down ? a.y + NODE_H : a.y, y2 = down ? b.y : b.y + NODE_H, k = (y2 - y1) / 2, bow = sameLayer ? 34 : 0;
       return `M${x1},${y1} C${x1 + bow},${y1 + k} ${x2 + bow},${y2 - k} ${x2},${y2}`;
     }
-    const right = b.x > a.x, y1 = cy(a), y2 = cy(b);
+    const sameLayer = a.y === b.y && dir === "v", right = b.x > a.x;
+    const y1 = a.y + (oa ?? NODE_H / 2), y2 = b.y + (ob ?? NODE_H / 2);
     const x1 = right ? a.x + NODE_W : a.x, x2 = right ? b.x : b.x + NODE_W, k = (x2 - x1) / 2, bow = sameLayer ? 30 : 0;
     return `M${x1},${y1} C${x1 + k},${y1 - bow} ${x2 - k},${y2 - bow} ${x2},${y2}`;
   };
@@ -105,14 +124,29 @@
     return { x: a * x0 + b * x1 + c * x2 + e * x3, y: a * y0 + b * y1 + c * y2 + e * y3 };
   };
 
-  // first spot along the curve that hits nothing and stays inside the frame; otherwise the least-bad one
-  const placeLabel = (d, text, obstacles, L) => {
+  const samples = (d) => Array.from({ length: 25 }, (_, i) => bezierAt(d, i / 24));
+  // a label sits beside its line with an 8px gap, never on it, so the line stays traceable: beside a vertical
+  // stretch, above or below a horizontal one. First spot that hits nothing (boxes, other labels, any line) and
+  // stays inside the frame; otherwise the least-bad one
+  const GAP = 8;
+  const placeLabel = (d, text, obstacles, lines, L) => {
     const w = text.length * CH_LABEL + 16, h = 22;
-    const spots = [0.5, 0.36, 0.64, 0.26, 0.74].flatMap((t) => [[0, 0], [0, -15], [0, 15], [-50, 0], [50, 0], [0, -44], [0, 44]].map(([dx, dy]) => {
-      const p = bezierAt(d, t);
-      return { x: clamp(p.x - w / 2 + dx, 2, L.width - w - 2), y: clamp(p.y - h / 2 + dy, 2, L.height - h - 2), w, h };
-    }));
-    const cost = (r) => obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0);
+    const spots = [0.5, 0.36, 0.64, 0.26, 0.74, 0.18, 0.82].flatMap((t) => {
+      const p = bezierAt(d, t), q = bezierAt(d, Math.min(1, t + 0.02)), steep = Math.abs(q.y - p.y) > Math.abs(q.x - p.x);
+      const side = [{ x: p.x + GAP, y: p.y - h / 2 }, { x: p.x - GAP - w, y: p.y - h / 2 }];
+      // above or below, nudged sideways or a row further out when a box is in the way
+      const over = [0, 1, 2].flatMap((k) => [0, -50, 50].flatMap((dx) =>
+        [{ x: p.x - w / 2 + dx, y: p.y - GAP - h - 22 * k }, { x: p.x - w / 2 + dx, y: p.y + GAP + 22 * k }]));
+      return (steep ? [...side, ...over] : [...over, ...side])
+        .map((r) => ({ x: clamp(r.x, 2, L.width - w - 2), y: clamp(r.y, 2, L.height - h - 2), w, h }));
+    });
+    // last resort, where the gap between boxes is too small: on the line, its pill masking the stroke
+    const on = [0.5, 0.36, 0.64].map((t) => { const p = bezierAt(d, t); return { x: clamp(p.x - w / 2, 2, L.width - w - 2), y: clamp(p.y - h / 2, 2, L.height - h - 2), w, h }; });
+    const near = (r, pts) => pts.filter((p) => p.x > r.x - 5 && p.x < r.x + r.w + 5 && p.y > r.y - 5 && p.y < r.y + r.h + 5).length;
+    const own = samples(d);
+    // covering a box, title or label is worst, then touching its own line, then crossing another
+    const cost = (r) => 100 * obstacles.reduce((sum, o) => sum + overlapArea(r, o), 0) + 1000 * near(r, own) + 300 * near(r, lines);
+    spots.push(...on);
     return spots.find((r) => cost(r) === 0) || spots.reduce((best, r) => (cost(r) < cost(best) ? r : best));
   };
 
@@ -120,16 +154,17 @@
   // other callout costs most, drifting a row away from the box next, then covering an edge's end (phones:
   // edges meet a box at its top and bottom centre), then sliding sideways. A callout right above or below another
   // box reads as that box's, so that space costs like an obstacle. The frame grows to fit, so only the sides are clamped.
-  const calloutBoxes = (callouts, L, edges, obstacles, shown) => callouts.reduce((placed, c) => {
+  const calloutBoxes = (callouts, L, edges, ds, obstacles, shown) => callouts.reduce((placed, c) => {
     const p = L.pos[c.on], w = calloutW(c.text), h = 22;
     const linked = (up) => edges.some((e) => {
       const o = e.from === c.on ? e.to : e.to === c.on ? e.from : null;
       return o && (up ? L.pos[o].y < p.y : L.pos[o].y > p.y);
     });
-    // every edge between rows ends at the bottom centre of the upper box and the top centre of the lower one
-    const ends = L.dir !== "v" ? [] : edges.flatMap((e) => {
-      const [a, b] = [L.pos[e.from], L.pos[e.to]].sort((m, n) => m.y - n.y);
-      return a.y === b.y ? [] : [{ x: a.x + NODE_W / 2 - 3, y: a.y + NODE_H, w: 6, h: 40 }, { x: b.x + NODE_W / 2 - 3, y: b.y - 40, w: 6, h: 40 }];
+    // every edge between rows leaves the bottom of the upper box and enters the top of the lower one
+    const ends = L.dir !== "v" ? [] : edges.flatMap((e, i) => {
+      if (L.pos[e.from].y === L.pos[e.to].y) return [];
+      const [x0, y0, , , , , x3, y3] = ds[i].match(/-?[\d.]+/g).map(Number), down = y3 > y0;
+      return [{ x: x0 - 3, y: down ? y0 : y0 - 40, w: 6, h: 40 }, { x: x3 - 3, y: down ? y3 - 40 : y3, w: 6, h: 40 }];
     });
     const theirs = shown.filter((id) => id !== c.on).map((id) => ({ x: L.pos[id].x, y: L.pos[id].y - 34, w: NODE_W, h: NODE_H + 68 }));
     const belowFirst = L.dir === "v" && linked(true) && !linked(false);
@@ -165,9 +200,9 @@
       </g>`;
   };
 
-  const edgesSvg = (edges, L, obstacles, pre) => edges.reduce((acc, e, i) => {
-    const d = edgePath(L.pos[e.from], L.pos[e.to], L.dir);
-    const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], L) : null;
+  const edgesSvg = (edges, ds, L, obstacles, pre) => edges.reduce((acc, e, i) => {
+    const d = ds[i], lines = ds.filter((_, j) => j !== i).flatMap(samples);
+    const lbl = e.label ? placeLabel(d, e.label, [...obstacles, ...acc.placed], lines, L) : null;
     return { svg: acc.svg + edgeSvg(e, i, d, lbl, pre), placed: lbl ? [...acc.placed, lbl] : acc.placed };
   }, { svg: "", placed: [] });
 
@@ -205,16 +240,19 @@
         const w = sys.layers[i].length * CH_CALLOUT + 8;   // + slack: the estimate runs short on wide glyphs
         return { x: l.anchor === "middle" ? l.tx - w / 2 : l.tx, y: l.ty - 13, w, h: 17 };
       }).filter((_, i) => shownLayers.has(i));
-      // edge labels first: they must sit on their curve, while a callout has spots all round its box
-      const e = edgesSvg(edges, L, [...nodeBoxes, ...titleBoxes], pre);
-      const callouts = calloutBoxes(fig.callouts || [], L, edges, [...nodeBoxes, ...titleBoxes, ...e.placed], comps.map((c) => c.id));
+      const off = ports(edges, L), ds = edges.map((x, i) => edgePath(L.pos[x.from], L.pos[x.to], L.dir, off[i]));
+      // edge labels first: they must sit by their curve, while a callout has spots all round its box
+      const e = edgesSvg(edges, ds, L, [...nodeBoxes, ...titleBoxes], pre);
+      const callouts = calloutBoxes(fig.callouts || [], L, edges, ds, [...nodeBoxes, ...titleBoxes, ...e.placed], comps.map((c) => c.id));
       // grow the frame to fit stacked callouts
       const top = Math.min(0, ...callouts.map((b) => b.y - 4)), bottom = Math.max(L.height, ...callouts.map((b) => b.y + b.h + 4));
       return `<svg viewBox="0 ${top} ${L.width} ${bottom - top}" style="max-width:${L.width}px" role="group" aria-label="${esc(`Architecture: ${comps.map((c) => c.label).join(", ")}`)}">`
         + defsSvg(pre)
-        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>
-          <text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}">${esc(sys.layers[i])}</text>`).join("")
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<rect class="lane" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" rx="12"/>`).join("")
         + `<g class="edges">${e.svg}</g>`
+        // titles after the edges, with a halo in the colour behind them, so a line passing through never crosses the words
+        + L.lanes.map((l, i) => !shownLayers.has(i) ? "" : `<text class="layer-title" x="${l.tx}" y="${l.ty}" text-anchor="${l.anchor}"
+          style="stroke:var(--${L.dir === "v" ? "white" : "canvas"})">${esc(sys.layers[i])}</text>`).join("")
         + comps.map((c) => nodeSvg(c, L.pos[c.id], cls(c))).join("")
         + `<g class="callouts">${callouts.map(calloutSvg).join("")}</g>`
         + `</svg><aside class="detail" hidden aria-live="polite"></aside>`;

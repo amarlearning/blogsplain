@@ -125,7 +125,8 @@ blog post ──▶ agent follows SKILL.md ──▶ lesson.json ──▶ valid
 - [`scripts/validate.py`](scripts/validate.py) checks the lesson; [`scripts/render.py`](scripts/render.py)
   inlines the template and figure code into one file that works offline.
 - [`scripts/look.py`](scripts/look.py) opens the page in headless Chrome at desktop and phone width and
-  lists layout faults: figures that didn't draw, sideways scroll, overlapping or hidden labels.
+  lists layout faults: figures that didn't draw, sideways scroll, overlapping or hidden labels,
+  two arrows meeting a box at one point.
 - [`assets/figures/`](assets/figures/) holds one small renderer per figure type.
 - [`docs/design.md`](docs/design.md) explains the design and the research behind it.
 

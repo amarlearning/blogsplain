@@ -95,7 +95,8 @@ Files:
    python3 <skill>/scripts/look.py <company>-<slug>.json
    ```
    It opens the lesson in headless Chrome at desktop and phone width and lists figures that
-   failed to draw, sideways scroll, overlapping text and labels hidden under a box. Fix what it
+   failed to draw, sideways scroll, overlapping text, labels hidden under a box and arrows that
+   meet a box at the same point. Fix what it
    finds (shorter labels and callouts usually do it) and run it again. It can't judge whether a
    figure makes its point, so if you can open a browser, also check that each animation ends on
    a frame that shows the takeaway. Exit code 2 means no Chrome was found: say so in the delivery note.
